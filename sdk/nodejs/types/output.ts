@@ -2329,13 +2329,17 @@ export interface PlaywrightCheckSuiteRuntime {
      */
     autoDetect: boolean;
     /**
-     * The JavaScript engine used to run the Playwright tests. When `autoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node is taken from the first of `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`; Bun from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
+     * The JavaScript engine used to run the Playwright tests. When `autoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node.js is taken from the first of `devEngines.runtime` in `package.json`, `engines.runtime` in `package.json`, `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`. A `runtime` field counts its first entry named `node` with a non-empty `version`. A version manager alias such as `lts/*` in `.node-version`, `.nvmrc` or `.tool-versions` is skipped. The detected Node.js version is sent as written, without a leading `v`. Bun is taken from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
      */
     engine: outputs.PlaywrightCheckSuiteRuntimeEngine;
     /**
      * Configure the Playwright capabilities that should be made available to the runtime environment.
      */
     playwright: outputs.PlaywrightCheckSuiteRuntimePlaywright;
+    /**
+     * The engine that runs the check suite. Checkly resolves it from `engine` each time the check suite is created or updated. A check suite without an engine runs on Checkly's default engine.
+     */
+    resolvedEngine: outputs.PlaywrightCheckSuiteRuntimeResolvedEngine;
     /**
      * Customize the actions taken during test execution.
      */
@@ -2352,7 +2356,7 @@ export interface PlaywrightCheckSuiteRuntimeEngine {
      */
     name: string;
     /**
-     * The engine version (e.g. "22", "24", "26" for node; "1.3", "1.4" for bun). Use "1" for bun to run the newest Bun 1.x available.
+     * The engine version. With `node`, it takes any Node.js version or semver range, such as `"24"`, `"24.11.0"`, `"^24.11.0"` or `">=22"`. A version that the default release satisfies runs on the default release. Any other version runs on the newest major that has an available release satisfying it. Checkly refuses a version that no available release satisfies. `resolvedEngine` shows the engine and release the check suite runs on. With `bun`, it takes a version such as `"1.3"` or `"1.4"`. Use `"1"` for bun to run the newest Bun 1.x available.
      */
     version: string;
 }
@@ -2373,6 +2377,17 @@ export interface PlaywrightCheckSuiteRuntimePlaywrightDevice {
      * The type of the device. Possible values are `chromium`, `firefox` and `webkit`, which run the browsers Playwright downloads, and `chrome` and `msedge`, which run the branded Google Chrome and Microsoft Edge browsers.
      */
     type: string;
+}
+
+export interface PlaywrightCheckSuiteRuntimeResolvedEngine {
+    /**
+     * The engine name, `node` or `bun`.
+     */
+    name: string;
+    /**
+     * The Node.js release that runs the check suite. Checkly resolves it from `engine.version` among the releases available where the check suite runs. A check suite without an engine runs on the default release. So does one whose version is outside the versions Checkly supports. It is null when the engine is `bun`. It is also null when no available release satisfied the version at the last update.
+     */
+    version: string;
 }
 
 export interface PlaywrightCheckSuiteRuntimeSteps {

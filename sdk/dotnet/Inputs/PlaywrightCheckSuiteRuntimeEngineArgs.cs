@@ -19,7 +19,7 @@ namespace Pulumi.Checkly.Inputs
         public Input<string> Name { get; set; } = null!;
 
         /// <summary>
-        /// The engine version (e.g. "22", "24", "26" for node; "1.3", "1.4" for bun). Use "1" for bun to run the newest Bun 1.x available.
+        /// The engine version. With `Node`, it takes any Node.js version or semver range, such as `"24"`, `"24.11.0"`, `"^24.11.0"` or `"&gt;=22"`. A version that the default release satisfies runs on the default release. Any other version runs on the newest major that has an available release satisfying it. Checkly refuses a version that no available release satisfies. `ResolvedEngine` shows the engine and release the check suite runs on. With `Bun`, it takes a version such as `"1.3"` or `"1.4"`. Use `"1"` for bun to run the newest Bun 1.x available.
         /// </summary>
         [Input("version", required: true)]
         public Input<string> Version { get; set; } = null!;

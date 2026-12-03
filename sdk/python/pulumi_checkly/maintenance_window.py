@@ -26,6 +26,7 @@ class MaintenanceWindowArgs:
                  description: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  pause_all_checks: pulumi.Input[Optional[_builtins.bool]] = None,
+                 repeat_cron: pulumi.Input[Optional[_builtins.str]] = None,
                  repeat_ends_at: pulumi.Input[Optional[_builtins.str]] = None,
                  repeat_interval: pulumi.Input[Optional[_builtins.int]] = None,
                  repeat_unit: pulumi.Input[Optional[_builtins.str]] = None,
@@ -42,7 +43,8 @@ class MaintenanceWindowArgs:
         :param pulumi.Input[_builtins.str] description: A description of the maintenance window. Must be at most `2000` characters. When the window is visible on status pages, the description is shown there too.
         :param pulumi.Input[_builtins.str] name: The maintenance window name. Must be between `1` and `200` characters.
         :param pulumi.Input[_builtins.bool] pause_all_checks: Pause every check in the account during the maintenance window, regardless of `tags`. Defaults to `false`.
-        :param pulumi.Input[_builtins.str] repeat_ends_at: The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+        :param pulumi.Input[_builtins.str] repeat_cron: A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `starts_at` must be an occurrence of the expression. Can't be combined with `repeat_interval` or `repeat_unit`.
+        :param pulumi.Input[_builtins.str] repeat_ends_at: The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more, or a `repeat_cron`. An empty string, like leaving it out, means the window repeats indefinitely.
         :param pulumi.Input[_builtins.int] repeat_interval: How many `repeat_unit`s apart the occurrences of the maintenance window are, counted from the first occurrence. Possible values are between `0` and `365`. `0`, like leaving it out, means the window does not repeat. A value of `1` or more requires `repeat_unit`.
         :param pulumi.Input[_builtins.str] repeat_unit: The repeat cadence for the maintenance window. Possible values are `DAY`, `WEEK` and `MONTH`.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] silence_alerts_tags: The tags of the checks and groups whose alerts are silenced during the maintenance window. Ignored when `silence_all_alerts` is `true`.
@@ -59,6 +61,8 @@ class MaintenanceWindowArgs:
             pulumi.set(__self__, "name", name)
         if pause_all_checks is not None:
             pulumi.set(__self__, "pause_all_checks", pause_all_checks)
+        if repeat_cron is not None:
+            pulumi.set(__self__, "repeat_cron", repeat_cron)
         if repeat_ends_at is not None:
             pulumi.set(__self__, "repeat_ends_at", repeat_ends_at)
         if repeat_interval is not None:
@@ -137,10 +141,22 @@ class MaintenanceWindowArgs:
         pulumi.set(self, "pause_all_checks", value)
 
     @_builtins.property
+    @pulumi.getter(name="repeatCron")
+    def repeat_cron(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `starts_at` must be an occurrence of the expression. Can't be combined with `repeat_interval` or `repeat_unit`.
+        """
+        return pulumi.get(self, "repeat_cron")
+
+    @repeat_cron.setter
+    def repeat_cron(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "repeat_cron", value)
+
+    @_builtins.property
     @pulumi.getter(name="repeatEndsAt")
     def repeat_ends_at(self) -> pulumi.Input[Optional[_builtins.str]]:
         """
-        The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+        The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more, or a `repeat_cron`. An empty string, like leaving it out, means the window repeats indefinitely.
         """
         return pulumi.get(self, "repeat_ends_at")
 
@@ -240,6 +256,7 @@ class _MaintenanceWindowState:
                  ends_at: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  pause_all_checks: pulumi.Input[Optional[_builtins.bool]] = None,
+                 repeat_cron: pulumi.Input[Optional[_builtins.str]] = None,
                  repeat_ends_at: pulumi.Input[Optional[_builtins.str]] = None,
                  repeat_interval: pulumi.Input[Optional[_builtins.int]] = None,
                  repeat_unit: pulumi.Input[Optional[_builtins.str]] = None,
@@ -256,7 +273,8 @@ class _MaintenanceWindowState:
         :param pulumi.Input[_builtins.str] ends_at: The end of the maintenance window: an RFC 3339 date-time such as `2099-06-01T11:00:00Z` or `2099-06-01T11:00:00+02:00`, or a date such as `2099-06-02`, which means midnight UTC.
         :param pulumi.Input[_builtins.str] name: The maintenance window name. Must be between `1` and `200` characters.
         :param pulumi.Input[_builtins.bool] pause_all_checks: Pause every check in the account during the maintenance window, regardless of `tags`. Defaults to `false`.
-        :param pulumi.Input[_builtins.str] repeat_ends_at: The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+        :param pulumi.Input[_builtins.str] repeat_cron: A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `starts_at` must be an occurrence of the expression. Can't be combined with `repeat_interval` or `repeat_unit`.
+        :param pulumi.Input[_builtins.str] repeat_ends_at: The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more, or a `repeat_cron`. An empty string, like leaving it out, means the window repeats indefinitely.
         :param pulumi.Input[_builtins.int] repeat_interval: How many `repeat_unit`s apart the occurrences of the maintenance window are, counted from the first occurrence. Possible values are between `0` and `365`. `0`, like leaving it out, means the window does not repeat. A value of `1` or more requires `repeat_unit`.
         :param pulumi.Input[_builtins.str] repeat_unit: The repeat cadence for the maintenance window. Possible values are `DAY`, `WEEK` and `MONTH`.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] silence_alerts_tags: The tags of the checks and groups whose alerts are silenced during the maintenance window. Ignored when `silence_all_alerts` is `true`.
@@ -274,6 +292,8 @@ class _MaintenanceWindowState:
             pulumi.set(__self__, "name", name)
         if pause_all_checks is not None:
             pulumi.set(__self__, "pause_all_checks", pause_all_checks)
+        if repeat_cron is not None:
+            pulumi.set(__self__, "repeat_cron", repeat_cron)
         if repeat_ends_at is not None:
             pulumi.set(__self__, "repeat_ends_at", repeat_ends_at)
         if repeat_interval is not None:
@@ -342,10 +362,22 @@ class _MaintenanceWindowState:
         pulumi.set(self, "pause_all_checks", value)
 
     @_builtins.property
+    @pulumi.getter(name="repeatCron")
+    def repeat_cron(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `starts_at` must be an occurrence of the expression. Can't be combined with `repeat_interval` or `repeat_unit`.
+        """
+        return pulumi.get(self, "repeat_cron")
+
+    @repeat_cron.setter
+    def repeat_cron(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "repeat_cron", value)
+
+    @_builtins.property
     @pulumi.getter(name="repeatEndsAt")
     def repeat_ends_at(self) -> pulumi.Input[Optional[_builtins.str]]:
         """
-        The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+        The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more, or a `repeat_cron`. An empty string, like leaving it out, means the window repeats indefinitely.
         """
         return pulumi.get(self, "repeat_ends_at")
 
@@ -460,6 +492,7 @@ class MaintenanceWindow(pulumi.CustomResource):
                  ends_at: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  pause_all_checks: pulumi.Input[Optional[_builtins.bool]] = None,
+                 repeat_cron: pulumi.Input[Optional[_builtins.str]] = None,
                  repeat_ends_at: pulumi.Input[Optional[_builtins.str]] = None,
                  repeat_interval: pulumi.Input[Optional[_builtins.int]] = None,
                  repeat_unit: pulumi.Input[Optional[_builtins.str]] = None,
@@ -490,6 +523,15 @@ class MaintenanceWindow(pulumi.CustomResource):
             timezone="America/New_York",
             description="Monthly database maintenance",
             silence_alerts_tags=["production"])
+        # Repeat a maintenance window on a cron expression: every Saturday at 22:00
+        # in New York
+        maintenance_cron = checkly.MaintenanceWindow("maintenance-cron",
+            name="Weekly deployment",
+            starts_at="2028-08-26T22:00:00-04:00",
+            ends_at="2028-08-27T00:00:00-04:00",
+            repeat_cron="0 22 * * 6",
+            timezone="America/New_York",
+            tags=["production"])
         # Show a maintenance window on a status page
         api = checkly.StatusPageService("api", name="API")
         example = checkly.StatusPage("example",
@@ -569,7 +611,8 @@ class MaintenanceWindow(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] ends_at: The end of the maintenance window: an RFC 3339 date-time such as `2099-06-01T11:00:00Z` or `2099-06-01T11:00:00+02:00`, or a date such as `2099-06-02`, which means midnight UTC.
         :param pulumi.Input[_builtins.str] name: The maintenance window name. Must be between `1` and `200` characters.
         :param pulumi.Input[_builtins.bool] pause_all_checks: Pause every check in the account during the maintenance window, regardless of `tags`. Defaults to `false`.
-        :param pulumi.Input[_builtins.str] repeat_ends_at: The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+        :param pulumi.Input[_builtins.str] repeat_cron: A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `starts_at` must be an occurrence of the expression. Can't be combined with `repeat_interval` or `repeat_unit`.
+        :param pulumi.Input[_builtins.str] repeat_ends_at: The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more, or a `repeat_cron`. An empty string, like leaving it out, means the window repeats indefinitely.
         :param pulumi.Input[_builtins.int] repeat_interval: How many `repeat_unit`s apart the occurrences of the maintenance window are, counted from the first occurrence. Possible values are between `0` and `365`. `0`, like leaving it out, means the window does not repeat. A value of `1` or more requires `repeat_unit`.
         :param pulumi.Input[_builtins.str] repeat_unit: The repeat cadence for the maintenance window. Possible values are `DAY`, `WEEK` and `MONTH`.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] silence_alerts_tags: The tags of the checks and groups whose alerts are silenced during the maintenance window. Ignored when `silence_all_alerts` is `true`.
@@ -605,6 +648,15 @@ class MaintenanceWindow(pulumi.CustomResource):
             timezone="America/New_York",
             description="Monthly database maintenance",
             silence_alerts_tags=["production"])
+        # Repeat a maintenance window on a cron expression: every Saturday at 22:00
+        # in New York
+        maintenance_cron = checkly.MaintenanceWindow("maintenance-cron",
+            name="Weekly deployment",
+            starts_at="2028-08-26T22:00:00-04:00",
+            ends_at="2028-08-27T00:00:00-04:00",
+            repeat_cron="0 22 * * 6",
+            timezone="America/New_York",
+            tags=["production"])
         # Show a maintenance window on a status page
         api = checkly.StatusPageService("api", name="API")
         example = checkly.StatusPage("example",
@@ -697,6 +749,7 @@ class MaintenanceWindow(pulumi.CustomResource):
                  ends_at: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  pause_all_checks: pulumi.Input[Optional[_builtins.bool]] = None,
+                 repeat_cron: pulumi.Input[Optional[_builtins.str]] = None,
                  repeat_ends_at: pulumi.Input[Optional[_builtins.str]] = None,
                  repeat_interval: pulumi.Input[Optional[_builtins.int]] = None,
                  repeat_unit: pulumi.Input[Optional[_builtins.str]] = None,
@@ -721,6 +774,7 @@ class MaintenanceWindow(pulumi.CustomResource):
             __props__.__dict__["ends_at"] = ends_at
             __props__.__dict__["name"] = name
             __props__.__dict__["pause_all_checks"] = pause_all_checks
+            __props__.__dict__["repeat_cron"] = repeat_cron
             __props__.__dict__["repeat_ends_at"] = repeat_ends_at
             __props__.__dict__["repeat_interval"] = repeat_interval
             __props__.__dict__["repeat_unit"] = repeat_unit
@@ -746,6 +800,7 @@ class MaintenanceWindow(pulumi.CustomResource):
             ends_at: pulumi.Input[Optional[_builtins.str]] = None,
             name: pulumi.Input[Optional[_builtins.str]] = None,
             pause_all_checks: pulumi.Input[Optional[_builtins.bool]] = None,
+            repeat_cron: pulumi.Input[Optional[_builtins.str]] = None,
             repeat_ends_at: pulumi.Input[Optional[_builtins.str]] = None,
             repeat_interval: pulumi.Input[Optional[_builtins.int]] = None,
             repeat_unit: pulumi.Input[Optional[_builtins.str]] = None,
@@ -766,7 +821,8 @@ class MaintenanceWindow(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] ends_at: The end of the maintenance window: an RFC 3339 date-time such as `2099-06-01T11:00:00Z` or `2099-06-01T11:00:00+02:00`, or a date such as `2099-06-02`, which means midnight UTC.
         :param pulumi.Input[_builtins.str] name: The maintenance window name. Must be between `1` and `200` characters.
         :param pulumi.Input[_builtins.bool] pause_all_checks: Pause every check in the account during the maintenance window, regardless of `tags`. Defaults to `false`.
-        :param pulumi.Input[_builtins.str] repeat_ends_at: The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+        :param pulumi.Input[_builtins.str] repeat_cron: A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `starts_at` must be an occurrence of the expression. Can't be combined with `repeat_interval` or `repeat_unit`.
+        :param pulumi.Input[_builtins.str] repeat_ends_at: The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more, or a `repeat_cron`. An empty string, like leaving it out, means the window repeats indefinitely.
         :param pulumi.Input[_builtins.int] repeat_interval: How many `repeat_unit`s apart the occurrences of the maintenance window are, counted from the first occurrence. Possible values are between `0` and `365`. `0`, like leaving it out, means the window does not repeat. A value of `1` or more requires `repeat_unit`.
         :param pulumi.Input[_builtins.str] repeat_unit: The repeat cadence for the maintenance window. Possible values are `DAY`, `WEEK` and `MONTH`.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] silence_alerts_tags: The tags of the checks and groups whose alerts are silenced during the maintenance window. Ignored when `silence_all_alerts` is `true`.
@@ -784,6 +840,7 @@ class MaintenanceWindow(pulumi.CustomResource):
         __props__.__dict__["ends_at"] = ends_at
         __props__.__dict__["name"] = name
         __props__.__dict__["pause_all_checks"] = pause_all_checks
+        __props__.__dict__["repeat_cron"] = repeat_cron
         __props__.__dict__["repeat_ends_at"] = repeat_ends_at
         __props__.__dict__["repeat_interval"] = repeat_interval
         __props__.__dict__["repeat_unit"] = repeat_unit
@@ -802,6 +859,7 @@ class MaintenanceWindow(pulumi.CustomResource):
             ends_at: pulumi.Input[Optional[_builtins.str]] = None,
             name: pulumi.Input[Optional[_builtins.str]] = None,
             pause_all_checks: pulumi.Input[Optional[_builtins.bool]] = None,
+            repeat_cron: pulumi.Input[Optional[_builtins.str]] = None,
             repeat_ends_at: pulumi.Input[Optional[_builtins.str]] = None,
             repeat_interval: pulumi.Input[Optional[_builtins.int]] = None,
             repeat_unit: pulumi.Input[Optional[_builtins.str]] = None,
@@ -816,6 +874,7 @@ class MaintenanceWindow(pulumi.CustomResource):
         __props__["endsAt"] = ends_at
         __props__["name"] = name
         __props__["pauseAllChecks"] = pause_all_checks
+        __props__["repeatCron"] = repeat_cron
         __props__["repeatEndsAt"] = repeat_ends_at
         __props__["repeatInterval"] = repeat_interval
         __props__["repeatUnit"] = repeat_unit
@@ -860,10 +919,18 @@ class MaintenanceWindow(pulumi.CustomResource):
         return pulumi.get(self, "pause_all_checks")
 
     @_builtins.property
+    @pulumi.getter(name="repeatCron")
+    def repeat_cron(self) -> pulumi.Output[Optional[_builtins.str]]:
+        """
+        A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `starts_at` must be an occurrence of the expression. Can't be combined with `repeat_interval` or `repeat_unit`.
+        """
+        return pulumi.get(self, "repeat_cron")
+
+    @_builtins.property
     @pulumi.getter(name="repeatEndsAt")
     def repeat_ends_at(self) -> pulumi.Output[Optional[_builtins.str]]:
         """
-        The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+        The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeat_interval` of 1 or more, or a `repeat_cron`. An empty string, like leaving it out, means the window repeats indefinitely.
         """
         return pulumi.get(self, "repeat_ends_at")
 

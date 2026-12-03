@@ -24907,10 +24907,12 @@ func (o PlaywrightCheckSuiteIntentPtrOutput) RequiredOutcomes() pulumi.StringArr
 type PlaywrightCheckSuiteRuntime struct {
 	// Whether to automatically detect appropriate runtime environment configuration from the bundle. Defaults to `true`.
 	AutoDetect *bool `pulumi:"autoDetect"`
-	// The JavaScript engine used to run the Playwright tests. When `autoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node is taken from the first of `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`; Bun from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
+	// The JavaScript engine used to run the Playwright tests. When `autoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node.js is taken from the first of `devEngines.runtime` in `package.json`, `engines.runtime` in `package.json`, `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`. A `runtime` field counts its first entry named `node` with a non-empty `version`. A version manager alias such as `lts/*` in `.node-version`, `.nvmrc` or `.tool-versions` is skipped. The detected Node.js version is sent as written, without a leading `v`. Bun is taken from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
 	Engine *PlaywrightCheckSuiteRuntimeEngine `pulumi:"engine"`
 	// Configure the Playwright capabilities that should be made available to the runtime environment.
 	Playwright *PlaywrightCheckSuiteRuntimePlaywright `pulumi:"playwright"`
+	// The engine that runs the check suite. Checkly resolves it from `engine` each time the check suite is created or updated. A check suite without an engine runs on Checkly's default engine.
+	ResolvedEngine *PlaywrightCheckSuiteRuntimeResolvedEngine `pulumi:"resolvedEngine"`
 	// Customize the actions taken during test execution.
 	Steps *PlaywrightCheckSuiteRuntimeSteps `pulumi:"steps"`
 	// The working directory in which runtime commands are executed. This is useful for monorepos or workspaces where the Playwright project is in a subdirectory. Use "." to explicitly specify the root.
@@ -24931,10 +24933,12 @@ type PlaywrightCheckSuiteRuntimeInput interface {
 type PlaywrightCheckSuiteRuntimeArgs struct {
 	// Whether to automatically detect appropriate runtime environment configuration from the bundle. Defaults to `true`.
 	AutoDetect pulumi.BoolPtrInput `pulumi:"autoDetect"`
-	// The JavaScript engine used to run the Playwright tests. When `autoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node is taken from the first of `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`; Bun from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
+	// The JavaScript engine used to run the Playwright tests. When `autoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node.js is taken from the first of `devEngines.runtime` in `package.json`, `engines.runtime` in `package.json`, `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`. A `runtime` field counts its first entry named `node` with a non-empty `version`. A version manager alias such as `lts/*` in `.node-version`, `.nvmrc` or `.tool-versions` is skipped. The detected Node.js version is sent as written, without a leading `v`. Bun is taken from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
 	Engine PlaywrightCheckSuiteRuntimeEnginePtrInput `pulumi:"engine"`
 	// Configure the Playwright capabilities that should be made available to the runtime environment.
 	Playwright PlaywrightCheckSuiteRuntimePlaywrightPtrInput `pulumi:"playwright"`
+	// The engine that runs the check suite. Checkly resolves it from `engine` each time the check suite is created or updated. A check suite without an engine runs on Checkly's default engine.
+	ResolvedEngine PlaywrightCheckSuiteRuntimeResolvedEnginePtrInput `pulumi:"resolvedEngine"`
 	// Customize the actions taken during test execution.
 	Steps PlaywrightCheckSuiteRuntimeStepsPtrInput `pulumi:"steps"`
 	// The working directory in which runtime commands are executed. This is useful for monorepos or workspaces where the Playwright project is in a subdirectory. Use "." to explicitly specify the root.
@@ -25023,7 +25027,7 @@ func (o PlaywrightCheckSuiteRuntimeOutput) AutoDetect() pulumi.BoolPtrOutput {
 	return o.ApplyT(func(v PlaywrightCheckSuiteRuntime) *bool { return v.AutoDetect }).(pulumi.BoolPtrOutput)
 }
 
-// The JavaScript engine used to run the Playwright tests. When `autoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node is taken from the first of `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`; Bun from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
+// The JavaScript engine used to run the Playwright tests. When `autoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node.js is taken from the first of `devEngines.runtime` in `package.json`, `engines.runtime` in `package.json`, `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`. A `runtime` field counts its first entry named `node` with a non-empty `version`. A version manager alias such as `lts/*` in `.node-version`, `.nvmrc` or `.tool-versions` is skipped. The detected Node.js version is sent as written, without a leading `v`. Bun is taken from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
 func (o PlaywrightCheckSuiteRuntimeOutput) Engine() PlaywrightCheckSuiteRuntimeEnginePtrOutput {
 	return o.ApplyT(func(v PlaywrightCheckSuiteRuntime) *PlaywrightCheckSuiteRuntimeEngine { return v.Engine }).(PlaywrightCheckSuiteRuntimeEnginePtrOutput)
 }
@@ -25031,6 +25035,13 @@ func (o PlaywrightCheckSuiteRuntimeOutput) Engine() PlaywrightCheckSuiteRuntimeE
 // Configure the Playwright capabilities that should be made available to the runtime environment.
 func (o PlaywrightCheckSuiteRuntimeOutput) Playwright() PlaywrightCheckSuiteRuntimePlaywrightPtrOutput {
 	return o.ApplyT(func(v PlaywrightCheckSuiteRuntime) *PlaywrightCheckSuiteRuntimePlaywright { return v.Playwright }).(PlaywrightCheckSuiteRuntimePlaywrightPtrOutput)
+}
+
+// The engine that runs the check suite. Checkly resolves it from `engine` each time the check suite is created or updated. A check suite without an engine runs on Checkly's default engine.
+func (o PlaywrightCheckSuiteRuntimeOutput) ResolvedEngine() PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput {
+	return o.ApplyT(func(v PlaywrightCheckSuiteRuntime) *PlaywrightCheckSuiteRuntimeResolvedEngine {
+		return v.ResolvedEngine
+	}).(PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput)
 }
 
 // Customize the actions taken during test execution.
@@ -25077,7 +25088,7 @@ func (o PlaywrightCheckSuiteRuntimePtrOutput) AutoDetect() pulumi.BoolPtrOutput 
 	}).(pulumi.BoolPtrOutput)
 }
 
-// The JavaScript engine used to run the Playwright tests. When `autoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node is taken from the first of `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`; Bun from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
+// The JavaScript engine used to run the Playwright tests. When `autoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node.js is taken from the first of `devEngines.runtime` in `package.json`, `engines.runtime` in `package.json`, `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`. A `runtime` field counts its first entry named `node` with a non-empty `version`. A version manager alias such as `lts/*` in `.node-version`, `.nvmrc` or `.tool-versions` is skipped. The detected Node.js version is sent as written, without a leading `v`. Bun is taken from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
 func (o PlaywrightCheckSuiteRuntimePtrOutput) Engine() PlaywrightCheckSuiteRuntimeEnginePtrOutput {
 	return o.ApplyT(func(v *PlaywrightCheckSuiteRuntime) *PlaywrightCheckSuiteRuntimeEngine {
 		if v == nil {
@@ -25095,6 +25106,16 @@ func (o PlaywrightCheckSuiteRuntimePtrOutput) Playwright() PlaywrightCheckSuiteR
 		}
 		return v.Playwright
 	}).(PlaywrightCheckSuiteRuntimePlaywrightPtrOutput)
+}
+
+// The engine that runs the check suite. Checkly resolves it from `engine` each time the check suite is created or updated. A check suite without an engine runs on Checkly's default engine.
+func (o PlaywrightCheckSuiteRuntimePtrOutput) ResolvedEngine() PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput {
+	return o.ApplyT(func(v *PlaywrightCheckSuiteRuntime) *PlaywrightCheckSuiteRuntimeResolvedEngine {
+		if v == nil {
+			return nil
+		}
+		return v.ResolvedEngine
+	}).(PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput)
 }
 
 // Customize the actions taken during test execution.
@@ -25120,7 +25141,7 @@ func (o PlaywrightCheckSuiteRuntimePtrOutput) WorkingDir() pulumi.StringPtrOutpu
 type PlaywrightCheckSuiteRuntimeEngine struct {
 	// The engine name. Possible values are `node` and `bun`.
 	Name string `pulumi:"name"`
-	// The engine version (e.g. "22", "24", "26" for node; "1.3", "1.4" for bun). Use "1" for bun to run the newest Bun 1.x available.
+	// The engine version. With `node`, it takes any Node.js version or semver range, such as `"24"`, `"24.11.0"`, `"^24.11.0"` or `">=22"`. A version that the default release satisfies runs on the default release. Any other version runs on the newest major that has an available release satisfying it. Checkly refuses a version that no available release satisfies. `resolvedEngine` shows the engine and release the check suite runs on. With `bun`, it takes a version such as `"1.3"` or `"1.4"`. Use `"1"` for bun to run the newest Bun 1.x available.
 	Version string `pulumi:"version"`
 }
 
@@ -25138,7 +25159,7 @@ type PlaywrightCheckSuiteRuntimeEngineInput interface {
 type PlaywrightCheckSuiteRuntimeEngineArgs struct {
 	// The engine name. Possible values are `node` and `bun`.
 	Name pulumi.StringInput `pulumi:"name"`
-	// The engine version (e.g. "22", "24", "26" for node; "1.3", "1.4" for bun). Use "1" for bun to run the newest Bun 1.x available.
+	// The engine version. With `node`, it takes any Node.js version or semver range, such as `"24"`, `"24.11.0"`, `"^24.11.0"` or `">=22"`. A version that the default release satisfies runs on the default release. Any other version runs on the newest major that has an available release satisfying it. Checkly refuses a version that no available release satisfies. `resolvedEngine` shows the engine and release the check suite runs on. With `bun`, it takes a version such as `"1.3"` or `"1.4"`. Use `"1"` for bun to run the newest Bun 1.x available.
 	Version pulumi.StringInput `pulumi:"version"`
 }
 
@@ -25224,7 +25245,7 @@ func (o PlaywrightCheckSuiteRuntimeEngineOutput) Name() pulumi.StringOutput {
 	return o.ApplyT(func(v PlaywrightCheckSuiteRuntimeEngine) string { return v.Name }).(pulumi.StringOutput)
 }
 
-// The engine version (e.g. "22", "24", "26" for node; "1.3", "1.4" for bun). Use "1" for bun to run the newest Bun 1.x available.
+// The engine version. With `node`, it takes any Node.js version or semver range, such as `"24"`, `"24.11.0"`, `"^24.11.0"` or `">=22"`. A version that the default release satisfies runs on the default release. Any other version runs on the newest major that has an available release satisfying it. Checkly refuses a version that no available release satisfies. `resolvedEngine` shows the engine and release the check suite runs on. With `bun`, it takes a version such as `"1.3"` or `"1.4"`. Use `"1"` for bun to run the newest Bun 1.x available.
 func (o PlaywrightCheckSuiteRuntimeEngineOutput) Version() pulumi.StringOutput {
 	return o.ApplyT(func(v PlaywrightCheckSuiteRuntimeEngine) string { return v.Version }).(pulumi.StringOutput)
 }
@@ -25263,7 +25284,7 @@ func (o PlaywrightCheckSuiteRuntimeEnginePtrOutput) Name() pulumi.StringPtrOutpu
 	}).(pulumi.StringPtrOutput)
 }
 
-// The engine version (e.g. "22", "24", "26" for node; "1.3", "1.4" for bun). Use "1" for bun to run the newest Bun 1.x available.
+// The engine version. With `node`, it takes any Node.js version or semver range, such as `"24"`, `"24.11.0"`, `"^24.11.0"` or `">=22"`. A version that the default release satisfies runs on the default release. Any other version runs on the newest major that has an available release satisfying it. Checkly refuses a version that no available release satisfies. `resolvedEngine` shows the engine and release the check suite runs on. With `bun`, it takes a version such as `"1.3"` or `"1.4"`. Use `"1"` for bun to run the newest Bun 1.x available.
 func (o PlaywrightCheckSuiteRuntimeEnginePtrOutput) Version() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v *PlaywrightCheckSuiteRuntimeEngine) *string {
 		if v == nil {
@@ -25526,6 +25547,162 @@ func (o PlaywrightCheckSuiteRuntimePlaywrightDeviceArrayOutput) Index(i pulumi.I
 	return pulumi.All(o, i).ApplyT(func(vs []interface{}) PlaywrightCheckSuiteRuntimePlaywrightDevice {
 		return vs[0].([]PlaywrightCheckSuiteRuntimePlaywrightDevice)[vs[1].(int)]
 	}).(PlaywrightCheckSuiteRuntimePlaywrightDeviceOutput)
+}
+
+type PlaywrightCheckSuiteRuntimeResolvedEngine struct {
+	// The engine name, `node` or `bun`.
+	Name *string `pulumi:"name"`
+	// The Node.js release that runs the check suite. Checkly resolves it from `engine.version` among the releases available where the check suite runs. A check suite without an engine runs on the default release. So does one whose version is outside the versions Checkly supports. It is null when the engine is `bun`. It is also null when no available release satisfied the version at the last update.
+	Version *string `pulumi:"version"`
+}
+
+// PlaywrightCheckSuiteRuntimeResolvedEngineInput is an input type that accepts PlaywrightCheckSuiteRuntimeResolvedEngineArgs and PlaywrightCheckSuiteRuntimeResolvedEngineOutput values.
+// You can construct a concrete instance of `PlaywrightCheckSuiteRuntimeResolvedEngineInput` via:
+//
+//	PlaywrightCheckSuiteRuntimeResolvedEngineArgs{...}
+type PlaywrightCheckSuiteRuntimeResolvedEngineInput interface {
+	pulumi.Input
+
+	ToPlaywrightCheckSuiteRuntimeResolvedEngineOutput() PlaywrightCheckSuiteRuntimeResolvedEngineOutput
+	ToPlaywrightCheckSuiteRuntimeResolvedEngineOutputWithContext(context.Context) PlaywrightCheckSuiteRuntimeResolvedEngineOutput
+}
+
+type PlaywrightCheckSuiteRuntimeResolvedEngineArgs struct {
+	// The engine name, `node` or `bun`.
+	Name pulumi.StringPtrInput `pulumi:"name"`
+	// The Node.js release that runs the check suite. Checkly resolves it from `engine.version` among the releases available where the check suite runs. A check suite without an engine runs on the default release. So does one whose version is outside the versions Checkly supports. It is null when the engine is `bun`. It is also null when no available release satisfied the version at the last update.
+	Version pulumi.StringPtrInput `pulumi:"version"`
+}
+
+func (PlaywrightCheckSuiteRuntimeResolvedEngineArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*PlaywrightCheckSuiteRuntimeResolvedEngine)(nil)).Elem()
+}
+
+func (i PlaywrightCheckSuiteRuntimeResolvedEngineArgs) ToPlaywrightCheckSuiteRuntimeResolvedEngineOutput() PlaywrightCheckSuiteRuntimeResolvedEngineOutput {
+	return i.ToPlaywrightCheckSuiteRuntimeResolvedEngineOutputWithContext(context.Background())
+}
+
+func (i PlaywrightCheckSuiteRuntimeResolvedEngineArgs) ToPlaywrightCheckSuiteRuntimeResolvedEngineOutputWithContext(ctx context.Context) PlaywrightCheckSuiteRuntimeResolvedEngineOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(PlaywrightCheckSuiteRuntimeResolvedEngineOutput)
+}
+
+func (i PlaywrightCheckSuiteRuntimeResolvedEngineArgs) ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput() PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput {
+	return i.ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutputWithContext(context.Background())
+}
+
+func (i PlaywrightCheckSuiteRuntimeResolvedEngineArgs) ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutputWithContext(ctx context.Context) PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(PlaywrightCheckSuiteRuntimeResolvedEngineOutput).ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutputWithContext(ctx)
+}
+
+// PlaywrightCheckSuiteRuntimeResolvedEnginePtrInput is an input type that accepts PlaywrightCheckSuiteRuntimeResolvedEngineArgs, PlaywrightCheckSuiteRuntimeResolvedEnginePtr and PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput values.
+// You can construct a concrete instance of `PlaywrightCheckSuiteRuntimeResolvedEnginePtrInput` via:
+//
+//	        PlaywrightCheckSuiteRuntimeResolvedEngineArgs{...}
+//
+//	or:
+//
+//	        nil
+type PlaywrightCheckSuiteRuntimeResolvedEnginePtrInput interface {
+	pulumi.Input
+
+	ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput() PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput
+	ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutputWithContext(context.Context) PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput
+}
+
+type playwrightCheckSuiteRuntimeResolvedEnginePtrType PlaywrightCheckSuiteRuntimeResolvedEngineArgs
+
+func PlaywrightCheckSuiteRuntimeResolvedEnginePtr(v *PlaywrightCheckSuiteRuntimeResolvedEngineArgs) PlaywrightCheckSuiteRuntimeResolvedEnginePtrInput {
+	return (*playwrightCheckSuiteRuntimeResolvedEnginePtrType)(v)
+}
+
+func (*playwrightCheckSuiteRuntimeResolvedEnginePtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**PlaywrightCheckSuiteRuntimeResolvedEngine)(nil)).Elem()
+}
+
+func (i *playwrightCheckSuiteRuntimeResolvedEnginePtrType) ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput() PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput {
+	return i.ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutputWithContext(context.Background())
+}
+
+func (i *playwrightCheckSuiteRuntimeResolvedEnginePtrType) ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutputWithContext(ctx context.Context) PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput)
+}
+
+type PlaywrightCheckSuiteRuntimeResolvedEngineOutput struct{ *pulumi.OutputState }
+
+func (PlaywrightCheckSuiteRuntimeResolvedEngineOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*PlaywrightCheckSuiteRuntimeResolvedEngine)(nil)).Elem()
+}
+
+func (o PlaywrightCheckSuiteRuntimeResolvedEngineOutput) ToPlaywrightCheckSuiteRuntimeResolvedEngineOutput() PlaywrightCheckSuiteRuntimeResolvedEngineOutput {
+	return o
+}
+
+func (o PlaywrightCheckSuiteRuntimeResolvedEngineOutput) ToPlaywrightCheckSuiteRuntimeResolvedEngineOutputWithContext(ctx context.Context) PlaywrightCheckSuiteRuntimeResolvedEngineOutput {
+	return o
+}
+
+func (o PlaywrightCheckSuiteRuntimeResolvedEngineOutput) ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput() PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput {
+	return o.ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutputWithContext(context.Background())
+}
+
+func (o PlaywrightCheckSuiteRuntimeResolvedEngineOutput) ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutputWithContext(ctx context.Context) PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v PlaywrightCheckSuiteRuntimeResolvedEngine) *PlaywrightCheckSuiteRuntimeResolvedEngine {
+		return &v
+	}).(PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput)
+}
+
+// The engine name, `node` or `bun`.
+func (o PlaywrightCheckSuiteRuntimeResolvedEngineOutput) Name() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v PlaywrightCheckSuiteRuntimeResolvedEngine) *string { return v.Name }).(pulumi.StringPtrOutput)
+}
+
+// The Node.js release that runs the check suite. Checkly resolves it from `engine.version` among the releases available where the check suite runs. A check suite without an engine runs on the default release. So does one whose version is outside the versions Checkly supports. It is null when the engine is `bun`. It is also null when no available release satisfied the version at the last update.
+func (o PlaywrightCheckSuiteRuntimeResolvedEngineOutput) Version() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v PlaywrightCheckSuiteRuntimeResolvedEngine) *string { return v.Version }).(pulumi.StringPtrOutput)
+}
+
+type PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput struct{ *pulumi.OutputState }
+
+func (PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**PlaywrightCheckSuiteRuntimeResolvedEngine)(nil)).Elem()
+}
+
+func (o PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput) ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput() PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput {
+	return o
+}
+
+func (o PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput) ToPlaywrightCheckSuiteRuntimeResolvedEnginePtrOutputWithContext(ctx context.Context) PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput {
+	return o
+}
+
+func (o PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput) Elem() PlaywrightCheckSuiteRuntimeResolvedEngineOutput {
+	return o.ApplyT(func(v *PlaywrightCheckSuiteRuntimeResolvedEngine) PlaywrightCheckSuiteRuntimeResolvedEngine {
+		if v != nil {
+			return *v
+		}
+		var ret PlaywrightCheckSuiteRuntimeResolvedEngine
+		return ret
+	}).(PlaywrightCheckSuiteRuntimeResolvedEngineOutput)
+}
+
+// The engine name, `node` or `bun`.
+func (o PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput) Name() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *PlaywrightCheckSuiteRuntimeResolvedEngine) *string {
+		if v == nil {
+			return nil
+		}
+		return v.Name
+	}).(pulumi.StringPtrOutput)
+}
+
+// The Node.js release that runs the check suite. Checkly resolves it from `engine.version` among the releases available where the check suite runs. A check suite without an engine runs on the default release. So does one whose version is outside the versions Checkly supports. It is null when the engine is `bun`. It is also null when no available release satisfied the version at the last update.
+func (o PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput) Version() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *PlaywrightCheckSuiteRuntimeResolvedEngine) *string {
+		if v == nil {
+			return nil
+		}
+		return v.Version
+	}).(pulumi.StringPtrOutput)
 }
 
 type PlaywrightCheckSuiteRuntimeSteps struct {
@@ -38258,6 +38435,8 @@ func init() {
 	pulumi.RegisterInputType(reflect.TypeOf((*PlaywrightCheckSuiteRuntimePlaywrightPtrInput)(nil)).Elem(), PlaywrightCheckSuiteRuntimePlaywrightArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*PlaywrightCheckSuiteRuntimePlaywrightDeviceInput)(nil)).Elem(), PlaywrightCheckSuiteRuntimePlaywrightDeviceArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*PlaywrightCheckSuiteRuntimePlaywrightDeviceArrayInput)(nil)).Elem(), PlaywrightCheckSuiteRuntimePlaywrightDeviceArray{})
+	pulumi.RegisterInputType(reflect.TypeOf((*PlaywrightCheckSuiteRuntimeResolvedEngineInput)(nil)).Elem(), PlaywrightCheckSuiteRuntimeResolvedEngineArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*PlaywrightCheckSuiteRuntimeResolvedEnginePtrInput)(nil)).Elem(), PlaywrightCheckSuiteRuntimeResolvedEngineArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*PlaywrightCheckSuiteRuntimeStepsInput)(nil)).Elem(), PlaywrightCheckSuiteRuntimeStepsArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*PlaywrightCheckSuiteRuntimeStepsPtrInput)(nil)).Elem(), PlaywrightCheckSuiteRuntimeStepsArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*PlaywrightCheckSuiteRuntimeStepsInstallInput)(nil)).Elem(), PlaywrightCheckSuiteRuntimeStepsInstallArgs{})
@@ -38712,6 +38891,8 @@ func init() {
 	pulumi.RegisterOutputType(PlaywrightCheckSuiteRuntimePlaywrightPtrOutput{})
 	pulumi.RegisterOutputType(PlaywrightCheckSuiteRuntimePlaywrightDeviceOutput{})
 	pulumi.RegisterOutputType(PlaywrightCheckSuiteRuntimePlaywrightDeviceArrayOutput{})
+	pulumi.RegisterOutputType(PlaywrightCheckSuiteRuntimeResolvedEngineOutput{})
+	pulumi.RegisterOutputType(PlaywrightCheckSuiteRuntimeResolvedEnginePtrOutput{})
 	pulumi.RegisterOutputType(PlaywrightCheckSuiteRuntimeStepsOutput{})
 	pulumi.RegisterOutputType(PlaywrightCheckSuiteRuntimeStepsPtrOutput{})
 	pulumi.RegisterOutputType(PlaywrightCheckSuiteRuntimeStepsInstallOutput{})

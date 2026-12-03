@@ -42,6 +42,21 @@ namespace Pulumi.Checkly
     ///         },
     ///     });
     /// 
+    ///     // Repeat a maintenance window on a cron expression: every Saturday at 22:00
+    ///     // in New York
+    ///     var maintenance_cron = new Checkly.MaintenanceWindow("maintenance-cron", new()
+    ///     {
+    ///         Name = "Weekly deployment",
+    ///         StartsAt = "2028-08-26T22:00:00-04:00",
+    ///         EndsAt = "2028-08-27T00:00:00-04:00",
+    ///         RepeatCron = "0 22 * * 6",
+    ///         Timezone = "America/New_York",
+    ///         Tags = new[]
+    ///         {
+    ///             "production",
+    ///         },
+    ///     });
+    /// 
     ///     // Show a maintenance window on a status page
     ///     var api = new Checkly.StatusPageService("api", new()
     ///     {
@@ -194,7 +209,13 @@ namespace Pulumi.Checkly
         public Output<bool> PauseAllChecks { get; private set; } = null!;
 
         /// <summary>
-        /// The last calendar date, in `Timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `RepeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+        /// A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `Timezone` (UTC if not set). `StartsAt` must be an occurrence of the expression. Can't be combined with `RepeatInterval` or `RepeatUnit`.
+        /// </summary>
+        [Output("repeatCron")]
+        public Output<string?> RepeatCron { get; private set; } = null!;
+
+        /// <summary>
+        /// The last calendar date, in `Timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `RepeatInterval` of 1 or more, or a `RepeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
         /// </summary>
         [Output("repeatEndsAt")]
         public Output<string?> RepeatEndsAt { get; private set; } = null!;
@@ -319,7 +340,13 @@ namespace Pulumi.Checkly
         public Input<bool>? PauseAllChecks { get; set; }
 
         /// <summary>
-        /// The last calendar date, in `Timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `RepeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+        /// A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `Timezone` (UTC if not set). `StartsAt` must be an occurrence of the expression. Can't be combined with `RepeatInterval` or `RepeatUnit`.
+        /// </summary>
+        [Input("repeatCron")]
+        public Input<string>? RepeatCron { get; set; }
+
+        /// <summary>
+        /// The last calendar date, in `Timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `RepeatInterval` of 1 or more, or a `RepeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
         /// </summary>
         [Input("repeatEndsAt")]
         public Input<string>? RepeatEndsAt { get; set; }
@@ -417,7 +444,13 @@ namespace Pulumi.Checkly
         public Input<bool>? PauseAllChecks { get; set; }
 
         /// <summary>
-        /// The last calendar date, in `Timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `RepeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+        /// A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `Timezone` (UTC if not set). `StartsAt` must be an occurrence of the expression. Can't be combined with `RepeatInterval` or `RepeatUnit`.
+        /// </summary>
+        [Input("repeatCron")]
+        public Input<string>? RepeatCron { get; set; }
+
+        /// <summary>
+        /// The last calendar date, in `Timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `RepeatInterval` of 1 or more, or a `RepeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
         /// </summary>
         [Input("repeatEndsAt")]
         public Input<string>? RepeatEndsAt { get; set; }

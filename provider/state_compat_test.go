@@ -63,6 +63,10 @@ type stateCompatCase struct {
 	// state into the shape v3 writes, at schema version 1. It approximates state that v3 has
 	// already refreshed or updated.
 	v3ShapeFrom string
+	// wantReplacedProperty, when set, names the computed property that v3 recomputes to another
+	// value than the one the v2.x state holds, which replaces the resource. Every other case
+	// must upgrade without a replacement.
+	wantReplacedProperty string
 }
 
 // rewrittenProperties are the properties that the v2.x state rewrites change. When the
@@ -408,6 +412,20 @@ func runStateCompatCase(t *testing.T, tc stateCompatCase) {
 		return
 	}
 
+	// Check fills defaults and computed properties, but must pass every property the program
+	// sets through untouched, whatever shape the stored v2.x inputs had. Unmarshalling without
+	// KeepSecrets replaces the properties v3 turned into secrets with their plain values.
+	checked, err := plugin.UnmarshalProperties(check.GetInputs(),
+		plugin.MarshalOptions{KeepUnknowns: true})
+	if err != nil {
+		t.Fatalf("unmarshalling the checked inputs: %v", err)
+	}
+	for k, want := range resource.NewPropertyMapFromMap(tc.v3Inputs) {
+		if got := checked[k]; !got.DeepEquals(want) {
+			t.Errorf("Check changed %s from %v to %v", k, want, got)
+		}
+	}
+
 	resp, err := srv.Diff(ctx, &pulumirpc.DiffRequest{
 		Id:        "1234",
 		Urn:       string(urn),
@@ -420,8 +438,18 @@ func runStateCompatCase(t *testing.T, tc stateCompatCase) {
 	if err != nil {
 		t.Fatalf("Diff: %v", err)
 	}
-	if len(resp.GetReplaces()) > 0 || resp.GetDeleteBeforeReplace() {
-		t.Errorf("upgrading would replace the resource, because of %v", resp.GetReplaces())
+	wantReplaces := []string{}
+	if tc.wantReplacedProperty != "" {
+		wantReplaces = []string{tc.wantReplacedProperty}
+	}
+	if !slices.Equal(resp.GetReplaces(), wantReplaces) {
+		t.Errorf("the upgrade replaces the resource because of %v, want %v",
+			resp.GetReplaces(), wantReplaces)
+	}
+	// A code bundle that is deleted before its replacement exists breaks every check suite
+	// that still refers to it, so a replacement must always create the new resource first.
+	if resp.GetDeleteBeforeReplace() {
+		t.Error("the upgrade deletes the resource before replacing it")
 	}
 	t.Logf("changes: %v, diffs: %v", resp.GetChanges(), resp.GetDiffs())
 	if tc.wantNoChanges && resp.GetChanges() != pulumirpc.DiffResponse_DIFF_NONE {
@@ -492,19 +520,74 @@ func testCertificate(t *testing.T) (string, string) {
 		string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER}))
 }
 
-// testCodeBundle writes a code bundle archive and returns its path, together with the
-// metadata that the provider stores for it.
-func testCodeBundle(t *testing.T) (string, string) {
+// codeBundleFile is one file of a code bundle archive.
+type codeBundleFile struct{ name, content string }
+
+// codeBundleFiles are the files that every code bundle archive in these tests holds.
+// Upstream inspects the archive on every plan and rejects one without a lockfile at its
+// root, or without @playwright/test in that lockfile. The Playwright configuration makes it
+// a project upstream can derive a working directory from.
+var codeBundleFiles = []codeBundleFile{
+	{"package.json", `{
+  "name": "statecompat",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "1.50.0"
+  }
+}
+`},
+	{"package-lock.json", `{
+  "name": "statecompat",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "statecompat",
+      "devDependencies": {
+        "@playwright/test": "1.50.0"
+      }
+    },
+    "node_modules/@playwright/test": {
+      "version": "1.50.0",
+      "dev": true
+    }
+  }
+}
+`},
+	{"playwright.config.ts", "export default {};\n"},
+}
+
+// codeBundleNvmrc returns a .nvmrc holding the given Node.js version, one of the sources
+// upstream reads the engine of a code bundle from.
+func codeBundleNvmrc(version string) codeBundleFile {
+	return codeBundleFile{".nvmrc", version + "\n"}
+}
+
+// codeBundleCacheHash is the dependency cache hash that upstream derives from the lockfile
+// and the package.json files of codeBundleFiles. Upstream recomputes the whole metadata from
+// the archive whenever the stored metadata carries another metadata version, so the hash has
+// to match for the stored metadata to survive the plan. A Node.js version pin does not
+// contribute to it. If a code bundle case starts reporting a replacement it does not want,
+// recompute the hash by calling InspectLockfile on an archive writeCodeBundle wrote, from a
+// checkout of the upstream provider: a changed hash means every existing code bundle is
+// uploaded once more after the upgrade.
+const codeBundleCacheHash = "b2e1f366f3c4208820bf08ffd0841daf4796e2c5807ff4b04623c9b0c6e401b5"
+
+// writeCodeBundle writes a code bundle archive holding codeBundleFiles and extra, and
+// returns its path together with the hex SHA-256 of its bytes.
+func writeCodeBundle(t *testing.T, extra ...codeBundleFile) (string, string) {
 	t.Helper()
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
-	content := []byte("{}\n")
-	if err := tw.WriteHeader(&tar.Header{Name: "package.json", Mode: 0o644, Size: int64(len(content))}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := tw.Write(content); err != nil {
-		t.Fatal(err)
+	for _, f := range slices.Concat(codeBundleFiles, extra) {
+		content := []byte(f.content)
+		if err := tw.WriteHeader(&tar.Header{Name: f.name, Mode: 0o644, Size: int64(len(content))}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tw.Write(content); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := tw.Close(); err != nil {
 		t.Fatal(err)
@@ -517,13 +600,50 @@ func testCodeBundle(t *testing.T) (string, string) {
 		t.Fatal(err)
 	}
 	sum := sha256.Sum256(buf.Bytes())
-	metadata := `{"v":7,"s256":"` + hex.EncodeToString(sum[:]) + `","pwv":"1.50.0","pm":"npm"}`
-	return file, base64.StdEncoding.EncodeToString([]byte(metadata))
+	return file, hex.EncodeToString(sum[:])
+}
+
+// testCodeBundle returns a code bundle archive that names no Node.js version, together with
+// the metadata that the provider stored for it at metadata version 7. Upstream raised the
+// metadata version afterwards, so the provider recomputes the metadata from the archive and
+// keeps the stored value, which holds the same values.
+func testCodeBundle(t *testing.T) (string, string) {
+	t.Helper()
+	file, sum := writeCodeBundle(t)
+	return file, base64.StdEncoding.EncodeToString([]byte(
+		`{"v":7,"s256":"` + sum + `","pwv":"1.50.0","pm":"npm","ch":"` + codeBundleCacheHash + `","wd":"."}`))
+}
+
+// testCodeBundleWithNodePin returns a code bundle archive that pins Node.js 20, together with
+// the metadata that the provider stored for it at metadata version 7. It stored the Node.js
+// major that ran the pin; the provider now sends the pin as written, so the metadata it
+// recomputes differs from the stored one and the plan replaces the code bundle.
+func testCodeBundleWithNodePin(t *testing.T) (string, string) {
+	t.Helper()
+	file, sum := writeCodeBundle(t, codeBundleNvmrc("20"))
+	return file, base64.StdEncoding.EncodeToString([]byte(
+		`{"v":7,"s256":"` + sum + `","pwv":"1.50.0","pm":"npm","ch":"` + codeBundleCacheHash + `","wd":"."` +
+			`,"en":"node","ev":"22","erv":"20","es":".nvmrc"}`))
+}
+
+// testCodeBundleWithUnchangedNodePin returns a code bundle archive that pins Node.js 22,
+// together with the metadata that the provider stored for it at metadata version 7. It ran
+// the pin on Node.js 22 and sends it as 22, so the metadata it recomputes holds the same
+// values and the plan keeps the code bundle. Only a bundle whose Node.js version resolves to
+// another value than the stored one is replaced.
+func testCodeBundleWithUnchangedNodePin(t *testing.T) (string, string) {
+	t.Helper()
+	file, sum := writeCodeBundle(t, codeBundleNvmrc("22"))
+	return file, base64.StdEncoding.EncodeToString([]byte(
+		`{"v":7,"s256":"` + sum + `","pwv":"1.50.0","pm":"npm","ch":"` + codeBundleCacheHash + `","wd":"."` +
+			`,"en":"node","ev":"22","erv":"22","es":".nvmrc"}`))
 }
 
 func stateCompatCases(t *testing.T) []stateCompatCase {
 	certificate, privateKey := testCertificate(t)
 	bundleFile, bundleMetadata := testCodeBundle(t)
+	pinnedBundleFile, pinnedBundleMetadata := testCodeBundleWithNodePin(t)
+	keptPinBundleFile, keptPinBundleMetadata := testCodeBundleWithUnchangedNodePin(t)
 	locations := []any{"eu-west-1"}
 
 	// v2.x stores alert settings with a list for each nested block; v3 uses objects.
@@ -1107,12 +1227,54 @@ func stateCompatCases(t *testing.T) []stateCompatCase {
 				"bundle": map[string]any{"id": "bundle-id", "metadata": bundleMetadata},
 			},
 		},
+		// A check suite that sets an engine holds a runtime object that the stored state
+		// filled before the runtime gained the computed resolvedEngine, which Checkly resolves
+		// on the next create or update. Upgrading must leave the engine alone and must not
+		// replace the check suite over the property the state does not hold yet.
+		{
+			name:         "PlaywrightCheckSuiteWithRuntime",
+			resourceType: "checkly:index/playwrightCheckSuite:PlaywrightCheckSuite",
+			v2Inputs: map[string]any{
+				"name": "suite", "activated": true, "frequency": 10, "locations": locations,
+				"bundle":  map[string]any{"id": "bundle-id", "metadata": bundleMetadata},
+				"runtime": map[string]any{"engine": map[string]any{"name": "node", "version": "22"}},
+			},
+			v2Outputs: v2MonitorOutputs,
+			v3Inputs: map[string]any{
+				"name": "suite", "activated": true, "frequency": 10, "locations": locations,
+				"bundle":  map[string]any{"id": "bundle-id", "metadata": bundleMetadata},
+				"runtime": map[string]any{"engine": map[string]any{"name": "node", "version": "22"}},
+			},
+		},
 		{
 			name:          "PlaywrightCodeBundle",
 			resourceType:  "checkly:index/playwrightCodeBundle:PlaywrightCodeBundle",
 			v2Inputs:      map[string]any{"prebuiltArchive": map[string]any{"file": bundleFile}},
 			v2Outputs:     map[string]any{"metadata": bundleMetadata},
 			v3Inputs:      map[string]any{"prebuiltArchive": map[string]any{"file": bundleFile}},
+			wantNoChanges: true,
+		},
+		// An archive that pins a Node.js version is the one code bundle the upgrade replaces:
+		// the provider sends the pin as written where it used to reduce it to a Node.js major,
+		// so the metadata it recomputes no longer matches the stored one. The replacement
+		// uploads the archive once more and updates the check suites that use it.
+		{
+			name:                 "PlaywrightCodeBundleWithNodePin",
+			resourceType:         "checkly:index/playwrightCodeBundle:PlaywrightCodeBundle",
+			v2Inputs:             map[string]any{"prebuiltArchive": map[string]any{"file": pinnedBundleFile}},
+			v2Outputs:            map[string]any{"metadata": pinnedBundleMetadata},
+			v3Inputs:             map[string]any{"prebuiltArchive": map[string]any{"file": pinnedBundleFile}},
+			wantReplacedProperty: "metadata",
+		},
+		// A pin that resolves to the same Node.js version as before is not enough to replace
+		// the code bundle, which keeps the replacement above tied to the version that changed
+		// rather than to the metadata version alone.
+		{
+			name:          "PlaywrightCodeBundleWithUnchangedNodePin",
+			resourceType:  "checkly:index/playwrightCodeBundle:PlaywrightCodeBundle",
+			v2Inputs:      map[string]any{"prebuiltArchive": map[string]any{"file": keptPinBundleFile}},
+			v2Outputs:     map[string]any{"metadata": keptPinBundleMetadata},
+			v3Inputs:      map[string]any{"prebuiltArchive": map[string]any{"file": keptPinBundleFile}},
 			wantNoChanges: true,
 		},
 		{

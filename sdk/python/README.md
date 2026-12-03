@@ -50,13 +50,13 @@ v3 bridges version 2 of the Checkly Terraform provider, which moved to the Terra
 1. Back up the stack with `pulumi stack export --file backup.json`. Once v3 has updated or refreshed the stack, v2.x may not be able to read it; to go back, restore the backup with `pulumi stack import --file backup.json`.
 1. Make sure every API key has an account ID: set `checkly:accountId` or the `CHECKLY_ACCOUNT_ID` environment variable. v2.x only required it for user-scoped keys.
 1. Upgrade the package to v3 and update your program as described in [Changes to your program](#changes-to-your-program).
-1. Run `pulumi preview`, then `pulumi up`. The preview should show only in-place updates, where a default changed; see [Expected changes](#expected-changes). If it shows a deletion or replacement you didn't intend, fix your program before running `pulumi up`. This first `pulumi up` switches the stack to the v3 provider. Don't run `pulumi refresh --run-program` before it: it fails on the inputs that v2.x stored, with `objectEncoder failed on property "alert_settings"`. A plain `pulumi refresh` before it still uses the v2.x provider recorded in the stack.
+1. Run `pulumi preview`, then `pulumi up`. The preview should show only in-place updates, where a default changed, and the one code bundle replacement; see [Expected changes](#expected-changes). If it shows any other deletion or replacement you didn't intend, fix your program before running `pulumi up`. This first `pulumi up` switches the stack to the v3 provider. Don't run `pulumi refresh --run-program` before it: it fails on the inputs that v2.x stored, with `objectEncoder failed on property "alert_settings"`. A plain `pulumi refresh` before it still uses the v2.x provider recorded in the stack.
 1. Optionally, move deprecated resources to their replacements, as described in [Moving to the replacement resources](#moving-to-the-replacement-resources).
 
 ### Changes to your program
 
 - Go: the import path is now `github.com/checkly/pulumi-checkly/sdk/v3/go/checkly`.
-- Go: the SDK needs Go 1.26.6 or later and `github.com/pulumi/pulumi/sdk/v3` v3.276.0 or later.
+- Go: the SDK needs Go 1.26.6 or later and `github.com/pulumi/pulumi/sdk/v3` v3.278.0 or later.
 - `TriggerCheck` and `TriggerCheckGroup` are gone. Checkly has deprecated command line trigger URLs; run checks on demand with the [Checkly CLI](https://www.checklyhq.com/docs/cli/) instead.
 - New resources: `ApiCheck`, `BrowserCheck` and `MultistepCheck`, one per check type, which expose only the properties of their type. They replace `Check`.
 - `MaintenanceWindow` now manages the upstream `checkly_maintenance_window` resource. Your code keeps working unchanged.
@@ -74,14 +74,15 @@ v3 bridges version 2 of the Checkly Terraform provider, which moved to the Terra
 
 ### Expected changes
 
-The first `pulumi up` on v3 can update resources in place. The most important cases are:
+The first `pulumi up` on v3 can update resources in place, and replaces a code bundle in one case. The most important cases are:
 
 - `useGlobalAlertSettings` no longer has a fixed default: it is `true` when `alertSettings` isn't set, and `false` when it is. Checks, check groups, heartbeats and the TCP, gRPC, SSL and traceroute monitors that set neither switch to the account level alert settings; set `useGlobalAlertSettings: false` to keep their own. `UrlMonitor`, `DnsMonitor`, `IcmpMonitor` and `PlaywrightCheckSuite` that set `alertSettings` but not `useGlobalAlertSettings` start using their `alertSettings`; set `useGlobalAlertSettings: true` and remove `alertSettings` to keep the account level settings. On `CheckGroupV2`, the same applies to `enforceAlertSettings` while it is enabled.
 - Default response time limits match the API: `SslMonitor`, `TcpMonitor`, `TcpCheck` and `TracerouteMonitor` that leave them out get lower limits. Set them to keep the old ones.
 - `AlertChannel.autoSubscribe` is new and defaults to `false`, which turns off automatic subscription of new checks. Set it to `true` to keep it on.
 - Some properties that v2.x couldn't clear, such as a check's `tags` or a dashboard's `logo`, are now cleared when you leave them out. Add values set in the web app to your program to keep them.
+- `PlaywrightCodeBundle` is replaced once when the Node.js version detected in its archive changes. v3 sends the version as written, where v2.x reduced it to the Node.js major that ran the bundle, and it reads the version from `devEngines.runtime` and `engines.runtime` of the root `package.json` before `.node-version`, `.nvmrc`, `.tool-versions`, `volta.node` and `engines.node`. An archive naming a version that now resolves to another release — `20`, `22.14.0` or `>=22`, say — is uploaded once more, and the check suites that use it are updated. An archive that names both Node.js and Bun can also switch engine. A version that still resolves to the same release, such as `22`, changes nothing. No program change is needed for the replacement itself, but Checkly resolves the version it receives and refuses one it has no release for, such as `18`, which fails the apply. The [Terraform provider's v2.1.0 release notes](https://github.com/checkly/terraform-provider-checkly/releases/tag/v2.1.0) list the detection rules and every value that changed.
 
-The upstream guide lists every case under [Expected one-time changes](https://registry.terraform.io/providers/checkly/checkly/latest/docs/guides/upgrading-to-v2#expected-one-time-changes).
+The upstream guide lists every case of the move to provider v2 under [Expected one-time changes](https://registry.terraform.io/providers/checkly/checkly/latest/docs/guides/upgrading-to-v2#expected-one-time-changes). The code bundle case above comes from provider v2.1.
 
 ### Moving to the replacement resources
 
