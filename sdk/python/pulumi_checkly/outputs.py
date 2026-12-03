@@ -170,6 +170,7 @@ __all__ = [
     'PlaywrightCheckSuiteRuntimeEngine',
     'PlaywrightCheckSuiteRuntimePlaywright',
     'PlaywrightCheckSuiteRuntimePlaywrightDevice',
+    'PlaywrightCheckSuiteRuntimeResolvedEngine',
     'PlaywrightCheckSuiteRuntimeSteps',
     'PlaywrightCheckSuiteRuntimeStepsInstall',
     'PlaywrightCheckSuiteRuntimeStepsTest',
@@ -8687,6 +8688,8 @@ class PlaywrightCheckSuiteRuntime(dict):
         suggest = None
         if key == "autoDetect":
             suggest = "auto_detect"
+        elif key == "resolvedEngine":
+            suggest = "resolved_engine"
         elif key == "workingDir":
             suggest = "working_dir"
 
@@ -8705,12 +8708,14 @@ class PlaywrightCheckSuiteRuntime(dict):
                  auto_detect: Optional[_builtins.bool] = None,
                  engine: Optional['outputs.PlaywrightCheckSuiteRuntimeEngine'] = None,
                  playwright: Optional['outputs.PlaywrightCheckSuiteRuntimePlaywright'] = None,
+                 resolved_engine: Optional['outputs.PlaywrightCheckSuiteRuntimeResolvedEngine'] = None,
                  steps: Optional['outputs.PlaywrightCheckSuiteRuntimeSteps'] = None,
                  working_dir: Optional[_builtins.str] = None):
         """
         :param _builtins.bool auto_detect: Whether to automatically detect appropriate runtime environment configuration from the bundle. Defaults to `true`.
-        :param 'PlaywrightCheckSuiteRuntimeEngineArgs' engine: The JavaScript engine used to run the Playwright tests. When `auto_detect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node is taken from the first of `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`; Bun from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
+        :param 'PlaywrightCheckSuiteRuntimeEngineArgs' engine: The JavaScript engine used to run the Playwright tests. When `auto_detect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node.js is taken from the first of `devEngines.runtime` in `package.json`, `engines.runtime` in `package.json`, `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`. A `runtime` field counts its first entry named `node` with a non-empty `version`. A version manager alias such as `lts/*` in `.node-version`, `.nvmrc` or `.tool-versions` is skipped. The detected Node.js version is sent as written, without a leading `v`. Bun is taken from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
         :param 'PlaywrightCheckSuiteRuntimePlaywrightArgs' playwright: Configure the Playwright capabilities that should be made available to the runtime environment.
+        :param 'PlaywrightCheckSuiteRuntimeResolvedEngineArgs' resolved_engine: The engine that runs the check suite. Checkly resolves it from `engine` each time the check suite is created or updated. A check suite without an engine runs on Checkly's default engine.
         :param 'PlaywrightCheckSuiteRuntimeStepsArgs' steps: Customize the actions taken during test execution.
         :param _builtins.str working_dir: The working directory in which runtime commands are executed. This is useful for monorepos or workspaces where the Playwright project is in a subdirectory. Use "." to explicitly specify the root.
         """
@@ -8720,6 +8725,8 @@ class PlaywrightCheckSuiteRuntime(dict):
             pulumi.set(__self__, "engine", engine)
         if playwright is not None:
             pulumi.set(__self__, "playwright", playwright)
+        if resolved_engine is not None:
+            pulumi.set(__self__, "resolved_engine", resolved_engine)
         if steps is not None:
             pulumi.set(__self__, "steps", steps)
         if working_dir is not None:
@@ -8737,7 +8744,7 @@ class PlaywrightCheckSuiteRuntime(dict):
     @pulumi.getter
     def engine(self) -> Optional['outputs.PlaywrightCheckSuiteRuntimeEngine']:
         """
-        The JavaScript engine used to run the Playwright tests. When `auto_detect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node is taken from the first of `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`; Bun from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
+        The JavaScript engine used to run the Playwright tests. When `auto_detect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node.js is taken from the first of `devEngines.runtime` in `package.json`, `engines.runtime` in `package.json`, `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`. A `runtime` field counts its first entry named `node` with a non-empty `version`. A version manager alias such as `lts/*` in `.node-version`, `.nvmrc` or `.tool-versions` is skipped. The detected Node.js version is sent as written, without a leading `v`. Bun is taken from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
         """
         return pulumi.get(self, "engine")
 
@@ -8748,6 +8755,14 @@ class PlaywrightCheckSuiteRuntime(dict):
         Configure the Playwright capabilities that should be made available to the runtime environment.
         """
         return pulumi.get(self, "playwright")
+
+    @_builtins.property
+    @pulumi.getter(name="resolvedEngine")
+    def resolved_engine(self) -> Optional['outputs.PlaywrightCheckSuiteRuntimeResolvedEngine']:
+        """
+        The engine that runs the check suite. Checkly resolves it from `engine` each time the check suite is created or updated. A check suite without an engine runs on Checkly's default engine.
+        """
+        return pulumi.get(self, "resolved_engine")
 
     @_builtins.property
     @pulumi.getter
@@ -8773,7 +8788,7 @@ class PlaywrightCheckSuiteRuntimeEngine(dict):
                  version: _builtins.str):
         """
         :param _builtins.str name: The engine name. Possible values are `node` and `bun`.
-        :param _builtins.str version: The engine version (e.g. "22", "24", "26" for node; "1.3", "1.4" for bun). Use "1" for bun to run the newest Bun 1.x available.
+        :param _builtins.str version: The engine version. With `node`, it takes any Node.js version or semver range, such as `"24"`, `"24.11.0"`, `"^24.11.0"` or `">=22"`. A version that the default release satisfies runs on the default release. Any other version runs on the newest major that has an available release satisfying it. Checkly refuses a version that no available release satisfies. `resolved_engine` shows the engine and release the check suite runs on. With `bun`, it takes a version such as `"1.3"` or `"1.4"`. Use `"1"` for bun to run the newest Bun 1.x available.
         """
         pulumi.set(__self__, "name", name)
         pulumi.set(__self__, "version", version)
@@ -8790,7 +8805,7 @@ class PlaywrightCheckSuiteRuntimeEngine(dict):
     @pulumi.getter
     def version(self) -> _builtins.str:
         """
-        The engine version (e.g. "22", "24", "26" for node; "1.3", "1.4" for bun). Use "1" for bun to run the newest Bun 1.x available.
+        The engine version. With `node`, it takes any Node.js version or semver range, such as `"24"`, `"24.11.0"`, `"^24.11.0"` or `">=22"`. A version that the default release satisfies runs on the default release. Any other version runs on the newest major that has an available release satisfying it. Checkly refuses a version that no available release satisfies. `resolved_engine` shows the engine and release the check suite runs on. With `bun`, it takes a version such as `"1.3"` or `"1.4"`. Use `"1"` for bun to run the newest Bun 1.x available.
         """
         return pulumi.get(self, "version")
 
@@ -8842,6 +8857,37 @@ class PlaywrightCheckSuiteRuntimePlaywrightDevice(dict):
         The type of the device. Possible values are `chromium`, `firefox` and `webkit`, which run the browsers Playwright downloads, and `chrome` and `msedge`, which run the branded Google Chrome and Microsoft Edge browsers.
         """
         return pulumi.get(self, "type")
+
+
+@pulumi.output_type
+class PlaywrightCheckSuiteRuntimeResolvedEngine(dict):
+    def __init__(__self__, *,
+                 name: Optional[_builtins.str] = None,
+                 version: Optional[_builtins.str] = None):
+        """
+        :param _builtins.str name: The engine name, `node` or `bun`.
+        :param _builtins.str version: The Node.js release that runs the check suite. Checkly resolves it from `engine.version` among the releases available where the check suite runs. A check suite without an engine runs on the default release. So does one whose version is outside the versions Checkly supports. It is null when the engine is `bun`. It is also null when no available release satisfied the version at the last update.
+        """
+        if name is not None:
+            pulumi.set(__self__, "name", name)
+        if version is not None:
+            pulumi.set(__self__, "version", version)
+
+    @_builtins.property
+    @pulumi.getter
+    def name(self) -> Optional[_builtins.str]:
+        """
+        The engine name, `node` or `bun`.
+        """
+        return pulumi.get(self, "name")
+
+    @_builtins.property
+    @pulumi.getter
+    def version(self) -> Optional[_builtins.str]:
+        """
+        The Node.js release that runs the check suite. Checkly resolves it from `engine.version` among the releases available where the check suite runs. A check suite without an engine runs on the default release. So does one whose version is outside the versions Checkly supports. It is null when the engine is `bun`. It is also null when no available release satisfied the version at the last update.
+        """
+        return pulumi.get(self, "version")
 
 
 @pulumi.output_type

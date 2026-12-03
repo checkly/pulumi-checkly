@@ -18,13 +18,17 @@ namespace Pulumi.Checkly.Outputs
         /// </summary>
         public readonly bool? AutoDetect;
         /// <summary>
-        /// The JavaScript engine used to run the Playwright tests. When `AutoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node is taken from the first of `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`; Bun from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
+        /// The JavaScript engine used to run the Playwright tests. When `AutoDetect` is enabled, no engine is set, and the code bundle has a lockfile at its root, the engine is detected from files at the bundle root. Node.js is taken from the first of `devEngines.runtime` in `package.json`, `engines.runtime` in `package.json`, `.node-version`, `.nvmrc`, `.tool-versions`, the `volta.node` pin in `package.json`, then `engines.node` in `package.json`. A `Runtime` field counts its first entry named `Node` with a non-empty `Version`. A version manager alias such as `lts/*` in `.node-version`, `.nvmrc` or `.tool-versions` is skipped. The detected Node.js version is sent as written, without a leading `V`. Bun is taken from the first of `.tool-versions`, `.bun-version`, then `engines.bun`. When both are found, the engine matching the lockfile's package manager wins. `volta.extends` is not followed.
         /// </summary>
         public readonly Outputs.PlaywrightCheckSuiteRuntimeEngine? Engine;
         /// <summary>
         /// Configure the Playwright capabilities that should be made available to the runtime environment.
         /// </summary>
         public readonly Outputs.PlaywrightCheckSuiteRuntimePlaywright? Playwright;
+        /// <summary>
+        /// The engine that runs the check suite. Checkly resolves it from `Engine` each time the check suite is created or updated. A check suite without an engine runs on Checkly's default engine.
+        /// </summary>
+        public readonly Outputs.PlaywrightCheckSuiteRuntimeResolvedEngine? ResolvedEngine;
         /// <summary>
         /// Customize the actions taken during test execution.
         /// </summary>
@@ -42,6 +46,8 @@ namespace Pulumi.Checkly.Outputs
 
             Outputs.PlaywrightCheckSuiteRuntimePlaywright? playwright,
 
+            Outputs.PlaywrightCheckSuiteRuntimeResolvedEngine? resolvedEngine,
+
             Outputs.PlaywrightCheckSuiteRuntimeSteps? steps,
 
             string? workingDir)
@@ -49,6 +55,7 @@ namespace Pulumi.Checkly.Outputs
             AutoDetect = autoDetect;
             Engine = engine;
             Playwright = playwright;
+            ResolvedEngine = resolvedEngine;
             Steps = steps;
             WorkingDir = workingDir;
         }

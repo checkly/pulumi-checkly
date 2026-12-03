@@ -47,6 +47,21 @@ import (
 //			if err != nil {
 //				return err
 //			}
+//			// Repeat a maintenance window on a cron expression: every Saturday at 22:00
+//			// in New York
+//			_, err = checkly.NewMaintenanceWindow(ctx, "maintenance-cron", &checkly.MaintenanceWindowArgs{
+//				Name:       pulumi.String("Weekly deployment"),
+//				StartsAt:   pulumi.String("2028-08-26T22:00:00-04:00"),
+//				EndsAt:     pulumi.String("2028-08-27T00:00:00-04:00"),
+//				RepeatCron: pulumi.String("0 22 * * 6"),
+//				Timezone:   pulumi.String("America/New_York"),
+//				Tags: pulumi.StringArray{
+//					pulumi.String("production"),
+//				},
+//			})
+//			if err != nil {
+//				return err
+//			}
 //			// Show a maintenance window on a status page
 //			api, err := checkly.NewStatusPageService(ctx, "api", &checkly.StatusPageServiceArgs{
 //				Name: pulumi.String("API"),
@@ -176,7 +191,9 @@ type MaintenanceWindow struct {
 	Name pulumi.StringOutput `pulumi:"name"`
 	// Pause every check in the account during the maintenance window, regardless of `tags`. Defaults to `false`.
 	PauseAllChecks pulumi.BoolOutput `pulumi:"pauseAllChecks"`
-	// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+	// A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `startsAt` must be an occurrence of the expression. Can't be combined with `repeatInterval` or `repeatUnit`.
+	RepeatCron pulumi.StringPtrOutput `pulumi:"repeatCron"`
+	// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more, or a `repeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
 	RepeatEndsAt pulumi.StringPtrOutput `pulumi:"repeatEndsAt"`
 	// How many `repeatUnit`s apart the occurrences of the maintenance window are, counted from the first occurrence. Possible values are between `0` and `365`. `0`, like leaving it out, means the window does not repeat. A value of `1` or more requires `repeatUnit`.
 	RepeatInterval pulumi.IntPtrOutput `pulumi:"repeatInterval"`
@@ -240,7 +257,9 @@ type maintenanceWindowState struct {
 	Name *string `pulumi:"name"`
 	// Pause every check in the account during the maintenance window, regardless of `tags`. Defaults to `false`.
 	PauseAllChecks *bool `pulumi:"pauseAllChecks"`
-	// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+	// A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `startsAt` must be an occurrence of the expression. Can't be combined with `repeatInterval` or `repeatUnit`.
+	RepeatCron *string `pulumi:"repeatCron"`
+	// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more, or a `repeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
 	RepeatEndsAt *string `pulumi:"repeatEndsAt"`
 	// How many `repeatUnit`s apart the occurrences of the maintenance window are, counted from the first occurrence. Possible values are between `0` and `365`. `0`, like leaving it out, means the window does not repeat. A value of `1` or more requires `repeatUnit`.
 	RepeatInterval *int `pulumi:"repeatInterval"`
@@ -269,7 +288,9 @@ type MaintenanceWindowState struct {
 	Name pulumi.StringPtrInput
 	// Pause every check in the account during the maintenance window, regardless of `tags`. Defaults to `false`.
 	PauseAllChecks pulumi.BoolPtrInput
-	// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+	// A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `startsAt` must be an occurrence of the expression. Can't be combined with `repeatInterval` or `repeatUnit`.
+	RepeatCron pulumi.StringPtrInput
+	// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more, or a `repeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
 	RepeatEndsAt pulumi.StringPtrInput
 	// How many `repeatUnit`s apart the occurrences of the maintenance window are, counted from the first occurrence. Possible values are between `0` and `365`. `0`, like leaving it out, means the window does not repeat. A value of `1` or more requires `repeatUnit`.
 	RepeatInterval pulumi.IntPtrInput
@@ -308,7 +329,9 @@ type maintenanceWindowArgs struct {
 	Name *string `pulumi:"name"`
 	// Pause every check in the account during the maintenance window, regardless of `tags`. Defaults to `false`.
 	PauseAllChecks *bool `pulumi:"pauseAllChecks"`
-	// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+	// A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `startsAt` must be an occurrence of the expression. Can't be combined with `repeatInterval` or `repeatUnit`.
+	RepeatCron *string `pulumi:"repeatCron"`
+	// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more, or a `repeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
 	RepeatEndsAt *string `pulumi:"repeatEndsAt"`
 	// How many `repeatUnit`s apart the occurrences of the maintenance window are, counted from the first occurrence. Possible values are between `0` and `365`. `0`, like leaving it out, means the window does not repeat. A value of `1` or more requires `repeatUnit`.
 	RepeatInterval *int `pulumi:"repeatInterval"`
@@ -338,7 +361,9 @@ type MaintenanceWindowArgs struct {
 	Name pulumi.StringPtrInput
 	// Pause every check in the account during the maintenance window, regardless of `tags`. Defaults to `false`.
 	PauseAllChecks pulumi.BoolPtrInput
-	// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+	// A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `startsAt` must be an occurrence of the expression. Can't be combined with `repeatInterval` or `repeatUnit`.
+	RepeatCron pulumi.StringPtrInput
+	// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more, or a `repeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
 	RepeatEndsAt pulumi.StringPtrInput
 	// How many `repeatUnit`s apart the occurrences of the maintenance window are, counted from the first occurrence. Possible values are between `0` and `365`. `0`, like leaving it out, means the window does not repeat. A value of `1` or more requires `repeatUnit`.
 	RepeatInterval pulumi.IntPtrInput
@@ -465,7 +490,12 @@ func (o MaintenanceWindowOutput) PauseAllChecks() pulumi.BoolOutput {
 	return o.ApplyT(func(v *MaintenanceWindow) pulumi.BoolOutput { return v.PauseAllChecks }).(pulumi.BoolOutput)
 }
 
-// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+// A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `startsAt` must be an occurrence of the expression. Can't be combined with `repeatInterval` or `repeatUnit`.
+func (o MaintenanceWindowOutput) RepeatCron() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *MaintenanceWindow) pulumi.StringPtrOutput { return v.RepeatCron }).(pulumi.StringPtrOutput)
+}
+
+// The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more, or a `repeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
 func (o MaintenanceWindowOutput) RepeatEndsAt() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v *MaintenanceWindow) pulumi.StringPtrOutput { return v.RepeatEndsAt }).(pulumi.StringPtrOutput)
 }

@@ -27,6 +27,16 @@ import * as utilities from "./utilities";
  *     description: "Monthly database maintenance",
  *     silenceAlertsTags: ["production"],
  * });
+ * // Repeat a maintenance window on a cron expression: every Saturday at 22:00
+ * // in New York
+ * const maintenance_cron = new checkly.MaintenanceWindow("maintenance-cron", {
+ *     name: "Weekly deployment",
+ *     startsAt: "2028-08-26T22:00:00-04:00",
+ *     endsAt: "2028-08-27T00:00:00-04:00",
+ *     repeatCron: "0 22 * * 6",
+ *     timezone: "America/New_York",
+ *     tags: ["production"],
+ * });
  * // Show a maintenance window on a status page
  * const api = new checkly.StatusPageService("api", {name: "API"});
  * const example = new checkly.StatusPage("example", {
@@ -161,7 +171,11 @@ export class MaintenanceWindow extends pulumi.CustomResource {
      */
     declare public readonly pauseAllChecks: pulumi.Output<boolean>;
     /**
-     * The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+     * A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `startsAt` must be an occurrence of the expression. Can't be combined with `repeatInterval` or `repeatUnit`.
+     */
+    declare public readonly repeatCron: pulumi.Output<string | undefined>;
+    /**
+     * The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more, or a `repeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
      */
     declare public readonly repeatEndsAt: pulumi.Output<string | undefined>;
     /**
@@ -214,6 +228,7 @@ export class MaintenanceWindow extends pulumi.CustomResource {
             resourceInputs["endsAt"] = state?.endsAt;
             resourceInputs["name"] = state?.name;
             resourceInputs["pauseAllChecks"] = state?.pauseAllChecks;
+            resourceInputs["repeatCron"] = state?.repeatCron;
             resourceInputs["repeatEndsAt"] = state?.repeatEndsAt;
             resourceInputs["repeatInterval"] = state?.repeatInterval;
             resourceInputs["repeatUnit"] = state?.repeatUnit;
@@ -235,6 +250,7 @@ export class MaintenanceWindow extends pulumi.CustomResource {
             resourceInputs["endsAt"] = args?.endsAt;
             resourceInputs["name"] = args?.name;
             resourceInputs["pauseAllChecks"] = args?.pauseAllChecks;
+            resourceInputs["repeatCron"] = args?.repeatCron;
             resourceInputs["repeatEndsAt"] = args?.repeatEndsAt;
             resourceInputs["repeatInterval"] = args?.repeatInterval;
             resourceInputs["repeatUnit"] = args?.repeatUnit;
@@ -271,7 +287,11 @@ export interface MaintenanceWindowState {
      */
     pauseAllChecks?: pulumi.Input<boolean | undefined>;
     /**
-     * The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+     * A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `startsAt` must be an occurrence of the expression. Can't be combined with `repeatInterval` or `repeatUnit`.
+     */
+    repeatCron?: pulumi.Input<string | undefined>;
+    /**
+     * The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more, or a `repeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
      */
     repeatEndsAt?: pulumi.Input<string | undefined>;
     /**
@@ -329,7 +349,11 @@ export interface MaintenanceWindowArgs {
      */
     pauseAllChecks?: pulumi.Input<boolean | undefined>;
     /**
-     * The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more. An empty string, like leaving it out, means the window repeats indefinitely.
+     * A cron expression that sets when the maintenance window repeats, such as `0 22 * * 6` for every Saturday at 22:00. It has five fields: minute, hour, day of month, month and day of week. The minute and the hour must each be a single number, because a schedule starts at most once a day. Must be at most `100` characters. The expression is read in `timezone` (UTC if not set). `startsAt` must be an occurrence of the expression. Can't be combined with `repeatInterval` or `repeatUnit`.
+     */
+    repeatCron?: pulumi.Input<string | undefined>;
+    /**
+     * The last calendar date, in `timezone` (UTC if not set), on which an occurrence may start. Use a date such as `2099-12-31`. An RFC 3339 date-time is accepted too and counts as its UTC date: `2099-06-01T23:00:00-05:00` means `2099-06-02`. Requires a `repeatInterval` of 1 or more, or a `repeatCron`. An empty string, like leaving it out, means the window repeats indefinitely.
      */
     repeatEndsAt?: pulumi.Input<string | undefined>;
     /**
