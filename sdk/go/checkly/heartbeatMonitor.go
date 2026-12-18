@@ -42,6 +42,21 @@ import (
 //			if err != nil {
 //				return err
 //			}
+//			// Expect a ping at 15:00 Berlin time on every weekday, within 30 minutes
+//			_, err = checkly.NewHeartbeatMonitor(ctx, "example-cron-heartbeat-monitor", &checkly.HeartbeatMonitorArgs{
+//				Name:      pulumi.String("Example cron heartbeat monitor"),
+//				Activated: pulumi.Bool(true),
+//				Heartbeat: &checkly.HeartbeatMonitorHeartbeatArgs{
+//					Expression: pulumi.String("0 15 * * 1-5"),
+//					Timezone:   pulumi.String("Europe/Berlin"),
+//					Grace:      pulumi.Int(30),
+//					GraceUnit:  pulumi.String("minutes"),
+//				},
+//				UseGlobalAlertSettings: pulumi.Bool(true),
+//			})
+//			if err != nil {
+//				return err
+//			}
 //			return nil
 //		})
 //	}

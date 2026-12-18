@@ -3,13 +3,10 @@ module github.com/checkly/pulumi-checkly/provider
 go 1.26.10
 
 require (
-	github.com/checkly/terraform-provider-checkly/v2 v2.1.0
-	github.com/pulumi/pulumi-terraform-bridge/v3 v3.144.0
-	// Pulumi stays at the version the bridge requires. v3.279.0 removed
-	// resource.PropertyMap.DiffIncludeUnknowns, which the bridge still calls, so the
-	// provider does not build against it.
-	github.com/pulumi/pulumi/pkg/v3 v3.278.0
-	github.com/pulumi/pulumi/sdk/v3 v3.278.0
+	github.com/checkly/terraform-provider-checkly/v2 v2.2.0
+	github.com/pulumi/pulumi-terraform-bridge/v3 v3.145.0
+	github.com/pulumi/pulumi/pkg/v3 v3.281.0
+	github.com/pulumi/pulumi/sdk/v3 v3.281.0
 	google.golang.org/protobuf v1.36.12
 )
 
@@ -66,11 +63,11 @@ require (
 	github.com/charmbracelet/bubbles v1.0.0 // indirect
 	github.com/charmbracelet/bubbletea v1.3.10 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
-	github.com/charmbracelet/lipgloss v1.1.0 // indirect
+	github.com/charmbracelet/lipgloss v1.1.1-0.20250404203927-76690c660834 // indirect
 	github.com/charmbracelet/x/ansi v0.11.9 // indirect
 	github.com/charmbracelet/x/cellbuf v0.0.15 // indirect
 	github.com/charmbracelet/x/term v0.2.2 // indirect
-	github.com/checkly/checkly-go-sdk/v2 v2.9.0 // indirect
+	github.com/checkly/checkly-go-sdk/v2 v2.11.0 // indirect
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/cloudflare/circl v1.6.5 // indirect
@@ -178,11 +175,11 @@ require (
 	github.com/posener/complete v1.2.3 // indirect
 	github.com/pulumi/appdash v0.0.0-20231130102222-75f619a67231 // indirect
 	github.com/pulumi/inflector v0.2.1 // indirect
-	github.com/pulumi/pulumi-cloud-sdk/go v1.20261125.0 // indirect
-	github.com/pulumi/pulumi-dotnet/pulumi-language-dotnet/v3 v3.121.0 // indirect
-	github.com/pulumi/pulumi-hcl v0.20.4 // indirect
-	github.com/pulumi/pulumi-java v1.40.4 // indirect
-	github.com/pulumi/pulumi-yaml v1.39.2 // indirect
+	github.com/pulumi/pulumi-cloud-sdk/go v1.20261210.0 // indirect
+	github.com/pulumi/pulumi-dotnet/pulumi-language-dotnet/v3 v3.121.1 // indirect
+	github.com/pulumi/pulumi-hcl v0.20.6 // indirect
+	github.com/pulumi/pulumi-java v1.40.6 // indirect
+	github.com/pulumi/pulumi-yaml v1.40.0 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/rogpeppe/go-internal v1.14.1 // indirect
 	github.com/russross/blackfriday/v2 v2.1.0 // indirect

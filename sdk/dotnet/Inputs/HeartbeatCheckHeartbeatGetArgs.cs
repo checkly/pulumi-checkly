@@ -13,7 +13,13 @@ namespace Pulumi.Checkly.Inputs
     public sealed class HeartbeatCheckHeartbeatGetArgs : global::Pulumi.ResourceArgs
     {
         /// <summary>
-        /// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `Grace` and `GraceUnit` must be at most 365 days.
+        /// A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `Timezone`. Each time it matches, a ping is expected within `Grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `Grace` greater than `0`. Can't be combined with `Period` or `PeriodUnit`.
+        /// </summary>
+        [Input("expression")]
+        public Input<string>? Expression { get; set; }
+
+        /// <summary>
+        /// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `Expression`. Must be at least `0`, and the combination of `Grace` and `GraceUnit` must be at most 365 days. Must be greater than `0` when `Expression` is set.
         /// </summary>
         [Input("grace", required: true)]
         public Input<int> Grace { get; set; } = null!;
@@ -25,16 +31,16 @@ namespace Pulumi.Checkly.Inputs
         public Input<string> GraceUnit { get; set; } = null!;
 
         /// <summary>
-        /// How often you expect a ping to the ping URL. The combination of `Period` and `PeriodUnit` must be between 30 seconds and 365 days.
+        /// How often you expect a ping to the ping URL. The combination of `Period` and `PeriodUnit` must be between 30 seconds and 365 days. Required when `Expression` is not set, and can't be combined with `Expression`.
         /// </summary>
-        [Input("period", required: true)]
-        public Input<int> Period { get; set; } = null!;
+        [Input("period")]
+        public Input<int>? Period { get; set; }
 
         /// <summary>
-        /// The unit of `Period`. Possible values are `Seconds`, `Minutes`, `Hours` and `Days`.
+        /// The unit of `Period`. Possible values are `Seconds`, `Minutes`, `Hours` and `Days`. Required with `Period`.
         /// </summary>
-        [Input("periodUnit", required: true)]
-        public Input<string> PeriodUnit { get; set; } = null!;
+        [Input("periodUnit")]
+        public Input<string>? PeriodUnit { get; set; }
 
         [Input("pingToken")]
         private Input<string>? _pingToken;
@@ -51,6 +57,12 @@ namespace Pulumi.Checkly.Inputs
                 _pingToken = Output.Tuple<Input<string>?, int>(value, emptySecret).Apply(t => t.Item1);
             }
         }
+
+        /// <summary>
+        /// The IANA time zone that `Expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `Expression`.
+        /// </summary>
+        [Input("timezone")]
+        public Input<string>? Timezone { get; set; }
 
         public HeartbeatCheckHeartbeatGetArgs()
         {

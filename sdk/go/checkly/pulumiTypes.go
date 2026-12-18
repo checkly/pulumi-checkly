@@ -15648,14 +15648,16 @@ type GrpcMonitorRequest struct {
 	BfbsContent *string `pulumi:"bfbsContent"`
 	// The wire encoding used in `BEHAVIOR` mode. Possible values are `PROTOBUF` and `FLATBUFFERS`. Defaults to `PROTOBUF`.
 	Encoding *string `pulumi:"encoding"`
-	// The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
+	// The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary or streaming method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
 	GrpcMode *string `pulumi:"grpcMode"`
 	// The host to connect to. Must be between `1` and `2048` characters. Do not include a scheme or a port in this value.
 	Host string `pulumi:"host"`
 	// The IP family to use when executing the gRPC check. Possible values are `IPv4` and `IPv6`. Defaults to `IPv4`.
 	IpFamily *string `pulumi:"ipFamily"`
-	// The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode. Must be at most `65536` characters. Must not be set in `HEALTH` mode.
+	// The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode, for a unary or server streaming method. Must be at most `65536` characters. Must not be set in `HEALTH` mode. Can't be combined with `messages`.
 	Message *string `pulumi:"message"`
+	// The JSON request messages that `BEHAVIOR` mode sends, in order, to a client or bidirectional streaming method, one `jsonencode(...)` per message. Must hold at most `100` messages and be at most `64` KiB in all. An empty list, the default, sends no sequence. Checkly stores numbers as 64-bit floating point values, so an integer beyond 2^53 must be written as a string, which JSON for protobuf accepts for 64-bit integer fields. Must not be set in `HEALTH` mode. Can't be combined with `message`.
+	Messages []string `pulumi:"messages"`
 	// gRPC metadata (request headers) sent with the call. Must contain at most `50` elements.
 	Metadatas []GrpcMonitorRequestMetadata `pulumi:"metadatas"`
 	// The fully-qualified gRPC method to invoke in `BEHAVIOR` mode (e.g. `package.Service/Method`). Required in `BEHAVIOR` mode; must not be set in `HEALTH` mode.
@@ -15670,6 +15672,8 @@ type GrpcMonitorRequest struct {
 	ServiceDefinition *string `pulumi:"serviceDefinition"`
 	// Whether to skip SSL certificate validation when `tls` is enabled. Defaults to `false`.
 	SkipSsl *bool `pulumi:"skipSsl"`
+	// The limits that stop the reading of a server or bidirectional stream in `BEHAVIOR` mode. The first limit reached wins, and a run that stops at a limit passes unless its assertions fail. Reaching `timeout` still fails the run. Requires `durationSeconds`, `maxMessages` or both. Must not be set in `HEALTH` mode.
+	StreamTermination *GrpcMonitorRequestStreamTermination `pulumi:"streamTermination"`
 	// The number of seconds to wait for the gRPC call to complete before timing out. Possible values are between `1` and `180`. Defaults to `60`.
 	Timeout *int `pulumi:"timeout"`
 	// Whether to use a TLS-encrypted connection to the gRPC server. Defaults to `true`.
@@ -15694,14 +15698,16 @@ type GrpcMonitorRequestArgs struct {
 	BfbsContent pulumi.StringPtrInput `pulumi:"bfbsContent"`
 	// The wire encoding used in `BEHAVIOR` mode. Possible values are `PROTOBUF` and `FLATBUFFERS`. Defaults to `PROTOBUF`.
 	Encoding pulumi.StringPtrInput `pulumi:"encoding"`
-	// The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
+	// The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary or streaming method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
 	GrpcMode pulumi.StringPtrInput `pulumi:"grpcMode"`
 	// The host to connect to. Must be between `1` and `2048` characters. Do not include a scheme or a port in this value.
 	Host pulumi.StringInput `pulumi:"host"`
 	// The IP family to use when executing the gRPC check. Possible values are `IPv4` and `IPv6`. Defaults to `IPv4`.
 	IpFamily pulumi.StringPtrInput `pulumi:"ipFamily"`
-	// The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode. Must be at most `65536` characters. Must not be set in `HEALTH` mode.
+	// The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode, for a unary or server streaming method. Must be at most `65536` characters. Must not be set in `HEALTH` mode. Can't be combined with `messages`.
 	Message pulumi.StringPtrInput `pulumi:"message"`
+	// The JSON request messages that `BEHAVIOR` mode sends, in order, to a client or bidirectional streaming method, one `jsonencode(...)` per message. Must hold at most `100` messages and be at most `64` KiB in all. An empty list, the default, sends no sequence. Checkly stores numbers as 64-bit floating point values, so an integer beyond 2^53 must be written as a string, which JSON for protobuf accepts for 64-bit integer fields. Must not be set in `HEALTH` mode. Can't be combined with `message`.
+	Messages pulumi.StringArrayInput `pulumi:"messages"`
 	// gRPC metadata (request headers) sent with the call. Must contain at most `50` elements.
 	Metadatas GrpcMonitorRequestMetadataArrayInput `pulumi:"metadatas"`
 	// The fully-qualified gRPC method to invoke in `BEHAVIOR` mode (e.g. `package.Service/Method`). Required in `BEHAVIOR` mode; must not be set in `HEALTH` mode.
@@ -15716,6 +15722,8 @@ type GrpcMonitorRequestArgs struct {
 	ServiceDefinition pulumi.StringPtrInput `pulumi:"serviceDefinition"`
 	// Whether to skip SSL certificate validation when `tls` is enabled. Defaults to `false`.
 	SkipSsl pulumi.BoolPtrInput `pulumi:"skipSsl"`
+	// The limits that stop the reading of a server or bidirectional stream in `BEHAVIOR` mode. The first limit reached wins, and a run that stops at a limit passes unless its assertions fail. Reaching `timeout` still fails the run. Requires `durationSeconds`, `maxMessages` or both. Must not be set in `HEALTH` mode.
+	StreamTermination GrpcMonitorRequestStreamTerminationPtrInput `pulumi:"streamTermination"`
 	// The number of seconds to wait for the gRPC call to complete before timing out. Possible values are between `1` and `180`. Defaults to `60`.
 	Timeout pulumi.IntPtrInput `pulumi:"timeout"`
 	// Whether to use a TLS-encrypted connection to the gRPC server. Defaults to `true`.
@@ -15814,7 +15822,7 @@ func (o GrpcMonitorRequestOutput) Encoding() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v GrpcMonitorRequest) *string { return v.Encoding }).(pulumi.StringPtrOutput)
 }
 
-// The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
+// The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary or streaming method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
 func (o GrpcMonitorRequestOutput) GrpcMode() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v GrpcMonitorRequest) *string { return v.GrpcMode }).(pulumi.StringPtrOutput)
 }
@@ -15829,9 +15837,14 @@ func (o GrpcMonitorRequestOutput) IpFamily() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v GrpcMonitorRequest) *string { return v.IpFamily }).(pulumi.StringPtrOutput)
 }
 
-// The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode. Must be at most `65536` characters. Must not be set in `HEALTH` mode.
+// The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode, for a unary or server streaming method. Must be at most `65536` characters. Must not be set in `HEALTH` mode. Can't be combined with `messages`.
 func (o GrpcMonitorRequestOutput) Message() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v GrpcMonitorRequest) *string { return v.Message }).(pulumi.StringPtrOutput)
+}
+
+// The JSON request messages that `BEHAVIOR` mode sends, in order, to a client or bidirectional streaming method, one `jsonencode(...)` per message. Must hold at most `100` messages and be at most `64` KiB in all. An empty list, the default, sends no sequence. Checkly stores numbers as 64-bit floating point values, so an integer beyond 2^53 must be written as a string, which JSON for protobuf accepts for 64-bit integer fields. Must not be set in `HEALTH` mode. Can't be combined with `message`.
+func (o GrpcMonitorRequestOutput) Messages() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v GrpcMonitorRequest) []string { return v.Messages }).(pulumi.StringArrayOutput)
 }
 
 // gRPC metadata (request headers) sent with the call. Must contain at most `50` elements.
@@ -15867,6 +15880,11 @@ func (o GrpcMonitorRequestOutput) ServiceDefinition() pulumi.StringPtrOutput {
 // Whether to skip SSL certificate validation when `tls` is enabled. Defaults to `false`.
 func (o GrpcMonitorRequestOutput) SkipSsl() pulumi.BoolPtrOutput {
 	return o.ApplyT(func(v GrpcMonitorRequest) *bool { return v.SkipSsl }).(pulumi.BoolPtrOutput)
+}
+
+// The limits that stop the reading of a server or bidirectional stream in `BEHAVIOR` mode. The first limit reached wins, and a run that stops at a limit passes unless its assertions fail. Reaching `timeout` still fails the run. Requires `durationSeconds`, `maxMessages` or both. Must not be set in `HEALTH` mode.
+func (o GrpcMonitorRequestOutput) StreamTermination() GrpcMonitorRequestStreamTerminationPtrOutput {
+	return o.ApplyT(func(v GrpcMonitorRequest) *GrpcMonitorRequestStreamTermination { return v.StreamTermination }).(GrpcMonitorRequestStreamTerminationPtrOutput)
 }
 
 // The number of seconds to wait for the gRPC call to complete before timing out. Possible values are between `1` and `180`. Defaults to `60`.
@@ -15933,7 +15951,7 @@ func (o GrpcMonitorRequestPtrOutput) Encoding() pulumi.StringPtrOutput {
 	}).(pulumi.StringPtrOutput)
 }
 
-// The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
+// The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary or streaming method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
 func (o GrpcMonitorRequestPtrOutput) GrpcMode() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v *GrpcMonitorRequest) *string {
 		if v == nil {
@@ -15963,7 +15981,7 @@ func (o GrpcMonitorRequestPtrOutput) IpFamily() pulumi.StringPtrOutput {
 	}).(pulumi.StringPtrOutput)
 }
 
-// The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode. Must be at most `65536` characters. Must not be set in `HEALTH` mode.
+// The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode, for a unary or server streaming method. Must be at most `65536` characters. Must not be set in `HEALTH` mode. Can't be combined with `messages`.
 func (o GrpcMonitorRequestPtrOutput) Message() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v *GrpcMonitorRequest) *string {
 		if v == nil {
@@ -15971,6 +15989,16 @@ func (o GrpcMonitorRequestPtrOutput) Message() pulumi.StringPtrOutput {
 		}
 		return v.Message
 	}).(pulumi.StringPtrOutput)
+}
+
+// The JSON request messages that `BEHAVIOR` mode sends, in order, to a client or bidirectional streaming method, one `jsonencode(...)` per message. Must hold at most `100` messages and be at most `64` KiB in all. An empty list, the default, sends no sequence. Checkly stores numbers as 64-bit floating point values, so an integer beyond 2^53 must be written as a string, which JSON for protobuf accepts for 64-bit integer fields. Must not be set in `HEALTH` mode. Can't be combined with `message`.
+func (o GrpcMonitorRequestPtrOutput) Messages() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *GrpcMonitorRequest) []string {
+		if v == nil {
+			return nil
+		}
+		return v.Messages
+	}).(pulumi.StringArrayOutput)
 }
 
 // gRPC metadata (request headers) sent with the call. Must contain at most `50` elements.
@@ -16041,6 +16069,16 @@ func (o GrpcMonitorRequestPtrOutput) SkipSsl() pulumi.BoolPtrOutput {
 		}
 		return v.SkipSsl
 	}).(pulumi.BoolPtrOutput)
+}
+
+// The limits that stop the reading of a server or bidirectional stream in `BEHAVIOR` mode. The first limit reached wins, and a run that stops at a limit passes unless its assertions fail. Reaching `timeout` still fails the run. Requires `durationSeconds`, `maxMessages` or both. Must not be set in `HEALTH` mode.
+func (o GrpcMonitorRequestPtrOutput) StreamTermination() GrpcMonitorRequestStreamTerminationPtrOutput {
+	return o.ApplyT(func(v *GrpcMonitorRequest) *GrpcMonitorRequestStreamTermination {
+		if v == nil {
+			return nil
+		}
+		return v.StreamTermination
+	}).(GrpcMonitorRequestStreamTerminationPtrOutput)
 }
 
 // The number of seconds to wait for the gRPC call to complete before timing out. Possible values are between `1` and `180`. Defaults to `60`.
@@ -16291,6 +16329,162 @@ func (o GrpcMonitorRequestMetadataArrayOutput) Index(i pulumi.IntInput) GrpcMoni
 	return pulumi.All(o, i).ApplyT(func(vs []interface{}) GrpcMonitorRequestMetadata {
 		return vs[0].([]GrpcMonitorRequestMetadata)[vs[1].(int)]
 	}).(GrpcMonitorRequestMetadataOutput)
+}
+
+type GrpcMonitorRequestStreamTermination struct {
+	// The number of seconds after which reading the stream stops. Must be greater than `0` and at most `180`. Must be below `timeout`. The time spent reading counts as response time, so keep it below `degradedResponseTime` and `maxResponseTime`.
+	DurationSeconds *float64 `pulumi:"durationSeconds"`
+	// The number of received messages after which reading the stream stops. It is an upper bound, not a minimum. Possible values are between `1` and `10000`.
+	MaxMessages *int `pulumi:"maxMessages"`
+}
+
+// GrpcMonitorRequestStreamTerminationInput is an input type that accepts GrpcMonitorRequestStreamTerminationArgs and GrpcMonitorRequestStreamTerminationOutput values.
+// You can construct a concrete instance of `GrpcMonitorRequestStreamTerminationInput` via:
+//
+//	GrpcMonitorRequestStreamTerminationArgs{...}
+type GrpcMonitorRequestStreamTerminationInput interface {
+	pulumi.Input
+
+	ToGrpcMonitorRequestStreamTerminationOutput() GrpcMonitorRequestStreamTerminationOutput
+	ToGrpcMonitorRequestStreamTerminationOutputWithContext(context.Context) GrpcMonitorRequestStreamTerminationOutput
+}
+
+type GrpcMonitorRequestStreamTerminationArgs struct {
+	// The number of seconds after which reading the stream stops. Must be greater than `0` and at most `180`. Must be below `timeout`. The time spent reading counts as response time, so keep it below `degradedResponseTime` and `maxResponseTime`.
+	DurationSeconds pulumi.Float64PtrInput `pulumi:"durationSeconds"`
+	// The number of received messages after which reading the stream stops. It is an upper bound, not a minimum. Possible values are between `1` and `10000`.
+	MaxMessages pulumi.IntPtrInput `pulumi:"maxMessages"`
+}
+
+func (GrpcMonitorRequestStreamTerminationArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*GrpcMonitorRequestStreamTermination)(nil)).Elem()
+}
+
+func (i GrpcMonitorRequestStreamTerminationArgs) ToGrpcMonitorRequestStreamTerminationOutput() GrpcMonitorRequestStreamTerminationOutput {
+	return i.ToGrpcMonitorRequestStreamTerminationOutputWithContext(context.Background())
+}
+
+func (i GrpcMonitorRequestStreamTerminationArgs) ToGrpcMonitorRequestStreamTerminationOutputWithContext(ctx context.Context) GrpcMonitorRequestStreamTerminationOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(GrpcMonitorRequestStreamTerminationOutput)
+}
+
+func (i GrpcMonitorRequestStreamTerminationArgs) ToGrpcMonitorRequestStreamTerminationPtrOutput() GrpcMonitorRequestStreamTerminationPtrOutput {
+	return i.ToGrpcMonitorRequestStreamTerminationPtrOutputWithContext(context.Background())
+}
+
+func (i GrpcMonitorRequestStreamTerminationArgs) ToGrpcMonitorRequestStreamTerminationPtrOutputWithContext(ctx context.Context) GrpcMonitorRequestStreamTerminationPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(GrpcMonitorRequestStreamTerminationOutput).ToGrpcMonitorRequestStreamTerminationPtrOutputWithContext(ctx)
+}
+
+// GrpcMonitorRequestStreamTerminationPtrInput is an input type that accepts GrpcMonitorRequestStreamTerminationArgs, GrpcMonitorRequestStreamTerminationPtr and GrpcMonitorRequestStreamTerminationPtrOutput values.
+// You can construct a concrete instance of `GrpcMonitorRequestStreamTerminationPtrInput` via:
+//
+//	        GrpcMonitorRequestStreamTerminationArgs{...}
+//
+//	or:
+//
+//	        nil
+type GrpcMonitorRequestStreamTerminationPtrInput interface {
+	pulumi.Input
+
+	ToGrpcMonitorRequestStreamTerminationPtrOutput() GrpcMonitorRequestStreamTerminationPtrOutput
+	ToGrpcMonitorRequestStreamTerminationPtrOutputWithContext(context.Context) GrpcMonitorRequestStreamTerminationPtrOutput
+}
+
+type grpcMonitorRequestStreamTerminationPtrType GrpcMonitorRequestStreamTerminationArgs
+
+func GrpcMonitorRequestStreamTerminationPtr(v *GrpcMonitorRequestStreamTerminationArgs) GrpcMonitorRequestStreamTerminationPtrInput {
+	return (*grpcMonitorRequestStreamTerminationPtrType)(v)
+}
+
+func (*grpcMonitorRequestStreamTerminationPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**GrpcMonitorRequestStreamTermination)(nil)).Elem()
+}
+
+func (i *grpcMonitorRequestStreamTerminationPtrType) ToGrpcMonitorRequestStreamTerminationPtrOutput() GrpcMonitorRequestStreamTerminationPtrOutput {
+	return i.ToGrpcMonitorRequestStreamTerminationPtrOutputWithContext(context.Background())
+}
+
+func (i *grpcMonitorRequestStreamTerminationPtrType) ToGrpcMonitorRequestStreamTerminationPtrOutputWithContext(ctx context.Context) GrpcMonitorRequestStreamTerminationPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(GrpcMonitorRequestStreamTerminationPtrOutput)
+}
+
+type GrpcMonitorRequestStreamTerminationOutput struct{ *pulumi.OutputState }
+
+func (GrpcMonitorRequestStreamTerminationOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*GrpcMonitorRequestStreamTermination)(nil)).Elem()
+}
+
+func (o GrpcMonitorRequestStreamTerminationOutput) ToGrpcMonitorRequestStreamTerminationOutput() GrpcMonitorRequestStreamTerminationOutput {
+	return o
+}
+
+func (o GrpcMonitorRequestStreamTerminationOutput) ToGrpcMonitorRequestStreamTerminationOutputWithContext(ctx context.Context) GrpcMonitorRequestStreamTerminationOutput {
+	return o
+}
+
+func (o GrpcMonitorRequestStreamTerminationOutput) ToGrpcMonitorRequestStreamTerminationPtrOutput() GrpcMonitorRequestStreamTerminationPtrOutput {
+	return o.ToGrpcMonitorRequestStreamTerminationPtrOutputWithContext(context.Background())
+}
+
+func (o GrpcMonitorRequestStreamTerminationOutput) ToGrpcMonitorRequestStreamTerminationPtrOutputWithContext(ctx context.Context) GrpcMonitorRequestStreamTerminationPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v GrpcMonitorRequestStreamTermination) *GrpcMonitorRequestStreamTermination {
+		return &v
+	}).(GrpcMonitorRequestStreamTerminationPtrOutput)
+}
+
+// The number of seconds after which reading the stream stops. Must be greater than `0` and at most `180`. Must be below `timeout`. The time spent reading counts as response time, so keep it below `degradedResponseTime` and `maxResponseTime`.
+func (o GrpcMonitorRequestStreamTerminationOutput) DurationSeconds() pulumi.Float64PtrOutput {
+	return o.ApplyT(func(v GrpcMonitorRequestStreamTermination) *float64 { return v.DurationSeconds }).(pulumi.Float64PtrOutput)
+}
+
+// The number of received messages after which reading the stream stops. It is an upper bound, not a minimum. Possible values are between `1` and `10000`.
+func (o GrpcMonitorRequestStreamTerminationOutput) MaxMessages() pulumi.IntPtrOutput {
+	return o.ApplyT(func(v GrpcMonitorRequestStreamTermination) *int { return v.MaxMessages }).(pulumi.IntPtrOutput)
+}
+
+type GrpcMonitorRequestStreamTerminationPtrOutput struct{ *pulumi.OutputState }
+
+func (GrpcMonitorRequestStreamTerminationPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**GrpcMonitorRequestStreamTermination)(nil)).Elem()
+}
+
+func (o GrpcMonitorRequestStreamTerminationPtrOutput) ToGrpcMonitorRequestStreamTerminationPtrOutput() GrpcMonitorRequestStreamTerminationPtrOutput {
+	return o
+}
+
+func (o GrpcMonitorRequestStreamTerminationPtrOutput) ToGrpcMonitorRequestStreamTerminationPtrOutputWithContext(ctx context.Context) GrpcMonitorRequestStreamTerminationPtrOutput {
+	return o
+}
+
+func (o GrpcMonitorRequestStreamTerminationPtrOutput) Elem() GrpcMonitorRequestStreamTerminationOutput {
+	return o.ApplyT(func(v *GrpcMonitorRequestStreamTermination) GrpcMonitorRequestStreamTermination {
+		if v != nil {
+			return *v
+		}
+		var ret GrpcMonitorRequestStreamTermination
+		return ret
+	}).(GrpcMonitorRequestStreamTerminationOutput)
+}
+
+// The number of seconds after which reading the stream stops. Must be greater than `0` and at most `180`. Must be below `timeout`. The time spent reading counts as response time, so keep it below `degradedResponseTime` and `maxResponseTime`.
+func (o GrpcMonitorRequestStreamTerminationPtrOutput) DurationSeconds() pulumi.Float64PtrOutput {
+	return o.ApplyT(func(v *GrpcMonitorRequestStreamTermination) *float64 {
+		if v == nil {
+			return nil
+		}
+		return v.DurationSeconds
+	}).(pulumi.Float64PtrOutput)
+}
+
+// The number of received messages after which reading the stream stops. It is an upper bound, not a minimum. Possible values are between `1` and `10000`.
+func (o GrpcMonitorRequestStreamTerminationPtrOutput) MaxMessages() pulumi.IntPtrOutput {
+	return o.ApplyT(func(v *GrpcMonitorRequestStreamTermination) *int {
+		if v == nil {
+			return nil
+		}
+		return v.MaxMessages
+	}).(pulumi.IntPtrOutput)
 }
 
 type GrpcMonitorRetryStrategy struct {
@@ -17631,16 +17825,20 @@ func (o HeartbeatCheckAlertSettingsTimeBasedEscalationPtrOutput) MinutesFailingT
 }
 
 type HeartbeatCheckHeartbeat struct {
-	// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days.
+	// A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `periodUnit`.
+	Expression *string `pulumi:"expression"`
+	// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days. Must be greater than `0` when `expression` is set.
 	Grace int `pulumi:"grace"`
 	// The unit of `grace`. Possible values are `seconds`, `minutes`, `hours` and `days`.
 	GraceUnit string `pulumi:"graceUnit"`
-	// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days.
-	Period int `pulumi:"period"`
-	// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
-	PeriodUnit string `pulumi:"periodUnit"`
+	// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
+	Period *int `pulumi:"period"`
+	// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
+	PeriodUnit *string `pulumi:"periodUnit"`
 	// A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
 	PingToken *string `pulumi:"pingToken"`
+	// The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+	Timezone *string `pulumi:"timezone"`
 }
 
 // HeartbeatCheckHeartbeatInput is an input type that accepts HeartbeatCheckHeartbeatArgs and HeartbeatCheckHeartbeatOutput values.
@@ -17655,16 +17853,20 @@ type HeartbeatCheckHeartbeatInput interface {
 }
 
 type HeartbeatCheckHeartbeatArgs struct {
-	// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days.
+	// A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `periodUnit`.
+	Expression pulumi.StringPtrInput `pulumi:"expression"`
+	// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days. Must be greater than `0` when `expression` is set.
 	Grace pulumi.IntInput `pulumi:"grace"`
 	// The unit of `grace`. Possible values are `seconds`, `minutes`, `hours` and `days`.
 	GraceUnit pulumi.StringInput `pulumi:"graceUnit"`
-	// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days.
-	Period pulumi.IntInput `pulumi:"period"`
-	// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
-	PeriodUnit pulumi.StringInput `pulumi:"periodUnit"`
+	// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
+	Period pulumi.IntPtrInput `pulumi:"period"`
+	// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
+	PeriodUnit pulumi.StringPtrInput `pulumi:"periodUnit"`
 	// A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
 	PingToken pulumi.StringPtrInput `pulumi:"pingToken"`
+	// The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+	Timezone pulumi.StringPtrInput `pulumi:"timezone"`
 }
 
 func (HeartbeatCheckHeartbeatArgs) ElementType() reflect.Type {
@@ -17744,7 +17946,12 @@ func (o HeartbeatCheckHeartbeatOutput) ToHeartbeatCheckHeartbeatPtrOutputWithCon
 	}).(HeartbeatCheckHeartbeatPtrOutput)
 }
 
-// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days.
+// A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `periodUnit`.
+func (o HeartbeatCheckHeartbeatOutput) Expression() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v HeartbeatCheckHeartbeat) *string { return v.Expression }).(pulumi.StringPtrOutput)
+}
+
+// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days. Must be greater than `0` when `expression` is set.
 func (o HeartbeatCheckHeartbeatOutput) Grace() pulumi.IntOutput {
 	return o.ApplyT(func(v HeartbeatCheckHeartbeat) int { return v.Grace }).(pulumi.IntOutput)
 }
@@ -17754,19 +17961,24 @@ func (o HeartbeatCheckHeartbeatOutput) GraceUnit() pulumi.StringOutput {
 	return o.ApplyT(func(v HeartbeatCheckHeartbeat) string { return v.GraceUnit }).(pulumi.StringOutput)
 }
 
-// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days.
-func (o HeartbeatCheckHeartbeatOutput) Period() pulumi.IntOutput {
-	return o.ApplyT(func(v HeartbeatCheckHeartbeat) int { return v.Period }).(pulumi.IntOutput)
+// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
+func (o HeartbeatCheckHeartbeatOutput) Period() pulumi.IntPtrOutput {
+	return o.ApplyT(func(v HeartbeatCheckHeartbeat) *int { return v.Period }).(pulumi.IntPtrOutput)
 }
 
-// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
-func (o HeartbeatCheckHeartbeatOutput) PeriodUnit() pulumi.StringOutput {
-	return o.ApplyT(func(v HeartbeatCheckHeartbeat) string { return v.PeriodUnit }).(pulumi.StringOutput)
+// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
+func (o HeartbeatCheckHeartbeatOutput) PeriodUnit() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v HeartbeatCheckHeartbeat) *string { return v.PeriodUnit }).(pulumi.StringPtrOutput)
 }
 
 // A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
 func (o HeartbeatCheckHeartbeatOutput) PingToken() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v HeartbeatCheckHeartbeat) *string { return v.PingToken }).(pulumi.StringPtrOutput)
+}
+
+// The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+func (o HeartbeatCheckHeartbeatOutput) Timezone() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v HeartbeatCheckHeartbeat) *string { return v.Timezone }).(pulumi.StringPtrOutput)
 }
 
 type HeartbeatCheckHeartbeatPtrOutput struct{ *pulumi.OutputState }
@@ -17793,7 +18005,17 @@ func (o HeartbeatCheckHeartbeatPtrOutput) Elem() HeartbeatCheckHeartbeatOutput {
 	}).(HeartbeatCheckHeartbeatOutput)
 }
 
-// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days.
+// A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `periodUnit`.
+func (o HeartbeatCheckHeartbeatPtrOutput) Expression() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *HeartbeatCheckHeartbeat) *string {
+		if v == nil {
+			return nil
+		}
+		return v.Expression
+	}).(pulumi.StringPtrOutput)
+}
+
+// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days. Must be greater than `0` when `expression` is set.
 func (o HeartbeatCheckHeartbeatPtrOutput) Grace() pulumi.IntPtrOutput {
 	return o.ApplyT(func(v *HeartbeatCheckHeartbeat) *int {
 		if v == nil {
@@ -17813,23 +18035,23 @@ func (o HeartbeatCheckHeartbeatPtrOutput) GraceUnit() pulumi.StringPtrOutput {
 	}).(pulumi.StringPtrOutput)
 }
 
-// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days.
+// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
 func (o HeartbeatCheckHeartbeatPtrOutput) Period() pulumi.IntPtrOutput {
 	return o.ApplyT(func(v *HeartbeatCheckHeartbeat) *int {
 		if v == nil {
 			return nil
 		}
-		return &v.Period
+		return v.Period
 	}).(pulumi.IntPtrOutput)
 }
 
-// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
+// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
 func (o HeartbeatCheckHeartbeatPtrOutput) PeriodUnit() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v *HeartbeatCheckHeartbeat) *string {
 		if v == nil {
 			return nil
 		}
-		return &v.PeriodUnit
+		return v.PeriodUnit
 	}).(pulumi.StringPtrOutput)
 }
 
@@ -17840,6 +18062,16 @@ func (o HeartbeatCheckHeartbeatPtrOutput) PingToken() pulumi.StringPtrOutput {
 			return nil
 		}
 		return v.PingToken
+	}).(pulumi.StringPtrOutput)
+}
+
+// The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+func (o HeartbeatCheckHeartbeatPtrOutput) Timezone() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *HeartbeatCheckHeartbeat) *string {
+		if v == nil {
+			return nil
+		}
+		return v.Timezone
 	}).(pulumi.StringPtrOutput)
 }
 
@@ -18968,16 +19200,20 @@ func (o HeartbeatMonitorAlertSettingsTimeBasedEscalationPtrOutput) MinutesFailin
 }
 
 type HeartbeatMonitorHeartbeat struct {
-	// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days.
+	// A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `periodUnit`.
+	Expression *string `pulumi:"expression"`
+	// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days. Must be greater than `0` when `expression` is set.
 	Grace int `pulumi:"grace"`
 	// The unit of `grace`. Possible values are `seconds`, `minutes`, `hours` and `days`.
 	GraceUnit string `pulumi:"graceUnit"`
-	// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days.
-	Period int `pulumi:"period"`
-	// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
-	PeriodUnit string `pulumi:"periodUnit"`
+	// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
+	Period *int `pulumi:"period"`
+	// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
+	PeriodUnit *string `pulumi:"periodUnit"`
 	// A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
 	PingToken *string `pulumi:"pingToken"`
+	// The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+	Timezone *string `pulumi:"timezone"`
 }
 
 // HeartbeatMonitorHeartbeatInput is an input type that accepts HeartbeatMonitorHeartbeatArgs and HeartbeatMonitorHeartbeatOutput values.
@@ -18992,16 +19228,20 @@ type HeartbeatMonitorHeartbeatInput interface {
 }
 
 type HeartbeatMonitorHeartbeatArgs struct {
-	// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days.
+	// A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `periodUnit`.
+	Expression pulumi.StringPtrInput `pulumi:"expression"`
+	// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days. Must be greater than `0` when `expression` is set.
 	Grace pulumi.IntInput `pulumi:"grace"`
 	// The unit of `grace`. Possible values are `seconds`, `minutes`, `hours` and `days`.
 	GraceUnit pulumi.StringInput `pulumi:"graceUnit"`
-	// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days.
-	Period pulumi.IntInput `pulumi:"period"`
-	// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
-	PeriodUnit pulumi.StringInput `pulumi:"periodUnit"`
+	// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
+	Period pulumi.IntPtrInput `pulumi:"period"`
+	// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
+	PeriodUnit pulumi.StringPtrInput `pulumi:"periodUnit"`
 	// A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
 	PingToken pulumi.StringPtrInput `pulumi:"pingToken"`
+	// The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+	Timezone pulumi.StringPtrInput `pulumi:"timezone"`
 }
 
 func (HeartbeatMonitorHeartbeatArgs) ElementType() reflect.Type {
@@ -19081,7 +19321,12 @@ func (o HeartbeatMonitorHeartbeatOutput) ToHeartbeatMonitorHeartbeatPtrOutputWit
 	}).(HeartbeatMonitorHeartbeatPtrOutput)
 }
 
-// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days.
+// A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `periodUnit`.
+func (o HeartbeatMonitorHeartbeatOutput) Expression() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v HeartbeatMonitorHeartbeat) *string { return v.Expression }).(pulumi.StringPtrOutput)
+}
+
+// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days. Must be greater than `0` when `expression` is set.
 func (o HeartbeatMonitorHeartbeatOutput) Grace() pulumi.IntOutput {
 	return o.ApplyT(func(v HeartbeatMonitorHeartbeat) int { return v.Grace }).(pulumi.IntOutput)
 }
@@ -19091,19 +19336,24 @@ func (o HeartbeatMonitorHeartbeatOutput) GraceUnit() pulumi.StringOutput {
 	return o.ApplyT(func(v HeartbeatMonitorHeartbeat) string { return v.GraceUnit }).(pulumi.StringOutput)
 }
 
-// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days.
-func (o HeartbeatMonitorHeartbeatOutput) Period() pulumi.IntOutput {
-	return o.ApplyT(func(v HeartbeatMonitorHeartbeat) int { return v.Period }).(pulumi.IntOutput)
+// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
+func (o HeartbeatMonitorHeartbeatOutput) Period() pulumi.IntPtrOutput {
+	return o.ApplyT(func(v HeartbeatMonitorHeartbeat) *int { return v.Period }).(pulumi.IntPtrOutput)
 }
 
-// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
-func (o HeartbeatMonitorHeartbeatOutput) PeriodUnit() pulumi.StringOutput {
-	return o.ApplyT(func(v HeartbeatMonitorHeartbeat) string { return v.PeriodUnit }).(pulumi.StringOutput)
+// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
+func (o HeartbeatMonitorHeartbeatOutput) PeriodUnit() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v HeartbeatMonitorHeartbeat) *string { return v.PeriodUnit }).(pulumi.StringPtrOutput)
 }
 
 // A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
 func (o HeartbeatMonitorHeartbeatOutput) PingToken() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v HeartbeatMonitorHeartbeat) *string { return v.PingToken }).(pulumi.StringPtrOutput)
+}
+
+// The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+func (o HeartbeatMonitorHeartbeatOutput) Timezone() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v HeartbeatMonitorHeartbeat) *string { return v.Timezone }).(pulumi.StringPtrOutput)
 }
 
 type HeartbeatMonitorHeartbeatPtrOutput struct{ *pulumi.OutputState }
@@ -19130,7 +19380,17 @@ func (o HeartbeatMonitorHeartbeatPtrOutput) Elem() HeartbeatMonitorHeartbeatOutp
 	}).(HeartbeatMonitorHeartbeatOutput)
 }
 
-// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days.
+// A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `periodUnit`.
+func (o HeartbeatMonitorHeartbeatPtrOutput) Expression() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *HeartbeatMonitorHeartbeat) *string {
+		if v == nil {
+			return nil
+		}
+		return v.Expression
+	}).(pulumi.StringPtrOutput)
+}
+
+// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days. Must be greater than `0` when `expression` is set.
 func (o HeartbeatMonitorHeartbeatPtrOutput) Grace() pulumi.IntPtrOutput {
 	return o.ApplyT(func(v *HeartbeatMonitorHeartbeat) *int {
 		if v == nil {
@@ -19150,23 +19410,23 @@ func (o HeartbeatMonitorHeartbeatPtrOutput) GraceUnit() pulumi.StringPtrOutput {
 	}).(pulumi.StringPtrOutput)
 }
 
-// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days.
+// How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
 func (o HeartbeatMonitorHeartbeatPtrOutput) Period() pulumi.IntPtrOutput {
 	return o.ApplyT(func(v *HeartbeatMonitorHeartbeat) *int {
 		if v == nil {
 			return nil
 		}
-		return &v.Period
+		return v.Period
 	}).(pulumi.IntPtrOutput)
 }
 
-// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
+// The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
 func (o HeartbeatMonitorHeartbeatPtrOutput) PeriodUnit() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v *HeartbeatMonitorHeartbeat) *string {
 		if v == nil {
 			return nil
 		}
-		return &v.PeriodUnit
+		return v.PeriodUnit
 	}).(pulumi.StringPtrOutput)
 }
 
@@ -19177,6 +19437,16 @@ func (o HeartbeatMonitorHeartbeatPtrOutput) PingToken() pulumi.StringPtrOutput {
 			return nil
 		}
 		return v.PingToken
+	}).(pulumi.StringPtrOutput)
+}
+
+// The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+func (o HeartbeatMonitorHeartbeatPtrOutput) Timezone() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *HeartbeatMonitorHeartbeat) *string {
+		if v == nil {
+			return nil
+		}
+		return v.Timezone
 	}).(pulumi.StringPtrOutput)
 }
 
@@ -27829,9 +28099,9 @@ func (o SslMonitorRequestAssertionArrayOutput) Index(i pulumi.IntInput) SslMonit
 }
 
 type SslMonitorRequestClientCertificate struct {
-	// The ID of the stored client certificate to present. Required when `mode = "explicit"`.
+	// The ID of the stored client certificate to present. Required when `mode = "explicit"`. Must not be set when `mode = "none"`.
 	ClientCertificateId *string `pulumi:"clientCertificateId"`
-	// The mutual-TLS client-certificate mode. Possible values are `accountDefault` (inherits the account setting, no certificate sent), `auto` (lets Checkly select a stored certificate) and `explicit` (uses the certificate referenced by `clientCertificateId`). Defaults to `accountDefault`.
+	// The mutual-TLS client-certificate mode. Possible values are `accountDefault` (same as `auto`), `auto` (presents the certificate referenced by `clientCertificateId` if set, otherwise the account's stored certificate whose host matches `hostname`, and none if no host matches), `explicit` (presents the certificate referenced by `clientCertificateId`) and `none` (presents no certificate). Defaults to `accountDefault`.
 	Mode *string `pulumi:"mode"`
 }
 
@@ -27847,9 +28117,9 @@ type SslMonitorRequestClientCertificateInput interface {
 }
 
 type SslMonitorRequestClientCertificateArgs struct {
-	// The ID of the stored client certificate to present. Required when `mode = "explicit"`.
+	// The ID of the stored client certificate to present. Required when `mode = "explicit"`. Must not be set when `mode = "none"`.
 	ClientCertificateId pulumi.StringPtrInput `pulumi:"clientCertificateId"`
-	// The mutual-TLS client-certificate mode. Possible values are `accountDefault` (inherits the account setting, no certificate sent), `auto` (lets Checkly select a stored certificate) and `explicit` (uses the certificate referenced by `clientCertificateId`). Defaults to `accountDefault`.
+	// The mutual-TLS client-certificate mode. Possible values are `accountDefault` (same as `auto`), `auto` (presents the certificate referenced by `clientCertificateId` if set, otherwise the account's stored certificate whose host matches `hostname`, and none if no host matches), `explicit` (presents the certificate referenced by `clientCertificateId`) and `none` (presents no certificate). Defaults to `accountDefault`.
 	Mode pulumi.StringPtrInput `pulumi:"mode"`
 }
 
@@ -27930,12 +28200,12 @@ func (o SslMonitorRequestClientCertificateOutput) ToSslMonitorRequestClientCerti
 	}).(SslMonitorRequestClientCertificatePtrOutput)
 }
 
-// The ID of the stored client certificate to present. Required when `mode = "explicit"`.
+// The ID of the stored client certificate to present. Required when `mode = "explicit"`. Must not be set when `mode = "none"`.
 func (o SslMonitorRequestClientCertificateOutput) ClientCertificateId() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v SslMonitorRequestClientCertificate) *string { return v.ClientCertificateId }).(pulumi.StringPtrOutput)
 }
 
-// The mutual-TLS client-certificate mode. Possible values are `accountDefault` (inherits the account setting, no certificate sent), `auto` (lets Checkly select a stored certificate) and `explicit` (uses the certificate referenced by `clientCertificateId`). Defaults to `accountDefault`.
+// The mutual-TLS client-certificate mode. Possible values are `accountDefault` (same as `auto`), `auto` (presents the certificate referenced by `clientCertificateId` if set, otherwise the account's stored certificate whose host matches `hostname`, and none if no host matches), `explicit` (presents the certificate referenced by `clientCertificateId`) and `none` (presents no certificate). Defaults to `accountDefault`.
 func (o SslMonitorRequestClientCertificateOutput) Mode() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v SslMonitorRequestClientCertificate) *string { return v.Mode }).(pulumi.StringPtrOutput)
 }
@@ -27964,7 +28234,7 @@ func (o SslMonitorRequestClientCertificatePtrOutput) Elem() SslMonitorRequestCli
 	}).(SslMonitorRequestClientCertificateOutput)
 }
 
-// The ID of the stored client certificate to present. Required when `mode = "explicit"`.
+// The ID of the stored client certificate to present. Required when `mode = "explicit"`. Must not be set when `mode = "none"`.
 func (o SslMonitorRequestClientCertificatePtrOutput) ClientCertificateId() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v *SslMonitorRequestClientCertificate) *string {
 		if v == nil {
@@ -27974,7 +28244,7 @@ func (o SslMonitorRequestClientCertificatePtrOutput) ClientCertificateId() pulum
 	}).(pulumi.StringPtrOutput)
 }
 
-// The mutual-TLS client-certificate mode. Possible values are `accountDefault` (inherits the account setting, no certificate sent), `auto` (lets Checkly select a stored certificate) and `explicit` (uses the certificate referenced by `clientCertificateId`). Defaults to `accountDefault`.
+// The mutual-TLS client-certificate mode. Possible values are `accountDefault` (same as `auto`), `auto` (presents the certificate referenced by `clientCertificateId` if set, otherwise the account's stored certificate whose host matches `hostname`, and none if no host matches), `explicit` (presents the certificate referenced by `clientCertificateId`) and `none` (presents no certificate). Defaults to `accountDefault`.
 func (o SslMonitorRequestClientCertificatePtrOutput) Mode() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v *SslMonitorRequestClientCertificate) *string {
 		if v == nil {
@@ -38323,6 +38593,8 @@ func init() {
 	pulumi.RegisterInputType(reflect.TypeOf((*GrpcMonitorRequestAssertionArrayInput)(nil)).Elem(), GrpcMonitorRequestAssertionArray{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GrpcMonitorRequestMetadataInput)(nil)).Elem(), GrpcMonitorRequestMetadataArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GrpcMonitorRequestMetadataArrayInput)(nil)).Elem(), GrpcMonitorRequestMetadataArray{})
+	pulumi.RegisterInputType(reflect.TypeOf((*GrpcMonitorRequestStreamTerminationInput)(nil)).Elem(), GrpcMonitorRequestStreamTerminationArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*GrpcMonitorRequestStreamTerminationPtrInput)(nil)).Elem(), GrpcMonitorRequestStreamTerminationArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GrpcMonitorRetryStrategyInput)(nil)).Elem(), GrpcMonitorRetryStrategyArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GrpcMonitorRetryStrategyPtrInput)(nil)).Elem(), GrpcMonitorRetryStrategyArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GrpcMonitorTriggerIncidentInput)(nil)).Elem(), GrpcMonitorTriggerIncidentArgs{})
@@ -38779,6 +39051,8 @@ func init() {
 	pulumi.RegisterOutputType(GrpcMonitorRequestAssertionArrayOutput{})
 	pulumi.RegisterOutputType(GrpcMonitorRequestMetadataOutput{})
 	pulumi.RegisterOutputType(GrpcMonitorRequestMetadataArrayOutput{})
+	pulumi.RegisterOutputType(GrpcMonitorRequestStreamTerminationOutput{})
+	pulumi.RegisterOutputType(GrpcMonitorRequestStreamTerminationPtrOutput{})
 	pulumi.RegisterOutputType(GrpcMonitorRetryStrategyOutput{})
 	pulumi.RegisterOutputType(GrpcMonitorRetryStrategyPtrOutput{})
 	pulumi.RegisterOutputType(GrpcMonitorTriggerIncidentOutput{})

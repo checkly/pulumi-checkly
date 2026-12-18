@@ -1440,7 +1440,7 @@ export interface GrpcMonitorRequest {
      */
     encoding?: pulumi.Input<string | undefined>;
     /**
-     * The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
+     * The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary or streaming method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
      */
     grpcMode?: pulumi.Input<string | undefined>;
     /**
@@ -1452,9 +1452,13 @@ export interface GrpcMonitorRequest {
      */
     ipFamily?: pulumi.Input<string | undefined>;
     /**
-     * The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode. Must be at most `65536` characters. Must not be set in `HEALTH` mode.
+     * The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode, for a unary or server streaming method. Must be at most `65536` characters. Must not be set in `HEALTH` mode. Can't be combined with `messages`.
      */
     message?: pulumi.Input<string | undefined>;
+    /**
+     * The JSON request messages that `BEHAVIOR` mode sends, in order, to a client or bidirectional streaming method, one `jsonencode(...)` per message. Must hold at most `100` messages and be at most `64` KiB in all. An empty list, the default, sends no sequence. Checkly stores numbers as 64-bit floating point values, so an integer beyond 2^53 must be written as a string, which JSON for protobuf accepts for 64-bit integer fields. Must not be set in `HEALTH` mode. Can't be combined with `message`.
+     */
+    messages?: pulumi.Input<pulumi.Input<string>[] | undefined>;
     /**
      * gRPC metadata (request headers) sent with the call. Must contain at most `50` elements.
      */
@@ -1483,6 +1487,10 @@ export interface GrpcMonitorRequest {
      * Whether to skip SSL certificate validation when `tls` is enabled. Defaults to `false`.
      */
     skipSsl?: pulumi.Input<boolean | undefined>;
+    /**
+     * The limits that stop the reading of a server or bidirectional stream in `BEHAVIOR` mode. The first limit reached wins, and a run that stops at a limit passes unless its assertions fail. Reaching `timeout` still fails the run. Requires `durationSeconds`, `maxMessages` or both. Must not be set in `HEALTH` mode.
+     */
+    streamTermination?: pulumi.Input<inputs.GrpcMonitorRequestStreamTermination | undefined>;
     /**
      * The number of seconds to wait for the gRPC call to complete before timing out. Possible values are between `1` and `180`. Defaults to `60`.
      */
@@ -1521,6 +1529,17 @@ export interface GrpcMonitorRequestMetadata {
      * The gRPC metadata (header) value. Must be at most `8192` characters. The value is not secret by default: it shows in preview output and is stored unencrypted in the state. To keep a credential secret, mark it as a secret, for example with a secret configuration value or your language's Pulumi secret helper. Pulumi then masks it in preview output and encrypts it in the state.
      */
     value?: pulumi.Input<string | undefined>;
+}
+
+export interface GrpcMonitorRequestStreamTermination {
+    /**
+     * The number of seconds after which reading the stream stops. Must be greater than `0` and at most `180`. Must be below `timeout`. The time spent reading counts as response time, so keep it below `degradedResponseTime` and `maxResponseTime`.
+     */
+    durationSeconds?: pulumi.Input<number | undefined>;
+    /**
+     * The number of received messages after which reading the stream stops. It is an upper bound, not a minimum. Possible values are between `1` and `10000`.
+     */
+    maxMessages?: pulumi.Input<number | undefined>;
 }
 
 export interface GrpcMonitorRetryStrategy {
@@ -1641,7 +1660,11 @@ export interface HeartbeatCheckAlertSettingsTimeBasedEscalation {
 
 export interface HeartbeatCheckHeartbeat {
     /**
-     * How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days.
+     * A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `periodUnit`.
+     */
+    expression?: pulumi.Input<string | undefined>;
+    /**
+     * How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days. Must be greater than `0` when `expression` is set.
      */
     grace: pulumi.Input<number>;
     /**
@@ -1649,17 +1672,21 @@ export interface HeartbeatCheckHeartbeat {
      */
     graceUnit: pulumi.Input<string>;
     /**
-     * How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days.
+     * How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
      */
-    period: pulumi.Input<number>;
+    period?: pulumi.Input<number | undefined>;
     /**
-     * The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
+     * The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
      */
-    periodUnit: pulumi.Input<string>;
+    periodUnit?: pulumi.Input<string | undefined>;
     /**
      * A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
      */
     pingToken?: pulumi.Input<string | undefined>;
+    /**
+     * The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+     */
+    timezone?: pulumi.Input<string | undefined>;
 }
 
 export interface HeartbeatCheckTriggerIncident {
@@ -1757,7 +1784,11 @@ export interface HeartbeatMonitorAlertSettingsTimeBasedEscalation {
 
 export interface HeartbeatMonitorHeartbeat {
     /**
-     * How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days.
+     * A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `periodUnit`.
+     */
+    expression?: pulumi.Input<string | undefined>;
+    /**
+     * How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `graceUnit` must be at most 365 days. Must be greater than `0` when `expression` is set.
      */
     grace: pulumi.Input<number>;
     /**
@@ -1765,17 +1796,21 @@ export interface HeartbeatMonitorHeartbeat {
      */
     graceUnit: pulumi.Input<string>;
     /**
-     * How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days.
+     * How often you expect a ping to the ping URL. The combination of `period` and `periodUnit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
      */
-    period: pulumi.Input<number>;
+    period?: pulumi.Input<number | undefined>;
     /**
-     * The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
+     * The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
      */
-    periodUnit: pulumi.Input<string>;
+    periodUnit?: pulumi.Input<string | undefined>;
     /**
      * A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
      */
     pingToken?: pulumi.Input<string | undefined>;
+    /**
+     * The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+     */
+    timezone?: pulumi.Input<string | undefined>;
 }
 
 export interface HeartbeatMonitorTriggerIncident {
@@ -2579,11 +2614,11 @@ export interface SslMonitorRequestAssertion {
 
 export interface SslMonitorRequestClientCertificate {
     /**
-     * The ID of the stored client certificate to present. Required when `mode = "explicit"`.
+     * The ID of the stored client certificate to present. Required when `mode = "explicit"`. Must not be set when `mode = "none"`.
      */
     clientCertificateId?: pulumi.Input<string | undefined>;
     /**
-     * The mutual-TLS client-certificate mode. Possible values are `accountDefault` (inherits the account setting, no certificate sent), `auto` (lets Checkly select a stored certificate) and `explicit` (uses the certificate referenced by `clientCertificateId`). Defaults to `accountDefault`.
+     * The mutual-TLS client-certificate mode. Possible values are `accountDefault` (same as `auto`), `auto` (presents the certificate referenced by `clientCertificateId` if set, otherwise the account's stored certificate whose host matches `hostname`, and none if no host matches), `explicit` (presents the certificate referenced by `clientCertificateId`) and `none` (presents no certificate). Defaults to `accountDefault`.
      */
     mode?: pulumi.Input<string | undefined>;
 }

@@ -36,6 +36,21 @@ namespace Pulumi.Checkly
     ///         UseGlobalAlertSettings = true,
     ///     });
     /// 
+    ///     // Expect a ping at 15:00 Berlin time on every weekday, within 30 minutes
+    ///     var example_cron_heartbeat_monitor = new Checkly.HeartbeatMonitor("example-cron-heartbeat-monitor", new()
+    ///     {
+    ///         Name = "Example cron heartbeat monitor",
+    ///         Activated = true,
+    ///         Heartbeat = new Checkly.Inputs.HeartbeatMonitorHeartbeatArgs
+    ///         {
+    ///             Expression = "0 15 * * 1-5",
+    ///             Timezone = "Europe/Berlin",
+    ///             Grace = 30,
+    ///             GraceUnit = "minutes",
+    ///         },
+    ///         UseGlobalAlertSettings = true,
+    ///     });
+    /// 
     /// });
     /// ```
     /// 

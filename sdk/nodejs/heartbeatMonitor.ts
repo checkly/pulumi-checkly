@@ -26,6 +26,18 @@ import * as utilities from "./utilities";
  *     },
  *     useGlobalAlertSettings: true,
  * });
+ * // Expect a ping at 15:00 Berlin time on every weekday, within 30 minutes
+ * const example_cron_heartbeat_monitor = new checkly.HeartbeatMonitor("example-cron-heartbeat-monitor", {
+ *     name: "Example cron heartbeat monitor",
+ *     activated: true,
+ *     heartbeat: {
+ *         expression: "0 15 * * 1-5",
+ *         timezone: "Europe/Berlin",
+ *         grace: 30,
+ *         graceUnit: "minutes",
+ *     },
+ *     useGlobalAlertSettings: true,
+ * });
  * ```
  *
  * ## Import

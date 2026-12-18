@@ -10,7 +10,87 @@ using Pulumi.Serialization;
 namespace Pulumi.Checkly
 {
     /// <summary>
-    /// gRPC monitors allow you to monitor gRPC services, either via a health check (HEALTH mode) or by invoking a unary method (BEHAVIOR mode).
+    /// gRPC monitors allow you to monitor gRPC services, either via a health check (HEALTH mode) or by invoking a unary or streaming method (BEHAVIOR mode).
+    /// 
+    /// ## Streaming RPCs
+    /// 
+    /// Client streaming and bidirectional streaming methods take `Messages`, a list of request messages, each written with `Jsonencode` like `Message`, instead of `Message`. Unary and server streaming methods take `Message`. The two cannot be combined. Pick by the request type in the `.proto` definition: with the `Stream` keyword, as in `rpc Chat (stream Request) returns (stream Reply)` or `rpc Upload (stream Request) returns (Reply)`, use `Messages`; without it, use `Message`. The provider cannot check this, so the wrong one applies and every run fails.
+    /// 
+    /// ```csharp
+    /// using System.Collections.Generic;
+    /// using System.Linq;
+    /// using System.Text.Json;
+    /// using Pulumi;
+    /// using Checkly = Pulumi.Checkly;
+    /// 
+    /// return await Deployment.RunAsync(() =&gt; 
+    /// {
+    ///     var chat = new Checkly.GrpcMonitor("chat", new()
+    ///     {
+    ///         Name = "Chat stream",
+    ///         Frequency = 5,
+    ///         Locations = new[]
+    ///         {
+    ///             "eu-west-1",
+    ///         },
+    ///         DegradedResponseTime = 15000,
+    ///         MaxResponseTime = 20000,
+    ///         Request = new Checkly.Inputs.GrpcMonitorRequestArgs
+    ///         {
+    ///             Host = "grpc.example.com",
+    ///             Port = 443,
+    ///             Method = "example.Chat/Exchange",
+    ///             Messages = new[]
+    ///             {
+    ///                 JsonSerializer.Serialize(new Dictionary&lt;string, object?&gt;
+    ///                 {
+    ///                     ["name"] = "first",
+    ///                 }),
+    ///                 JsonSerializer.Serialize(new Dictionary&lt;string, object?&gt;
+    ///                 {
+    ///                     ["name"] = "second",
+    ///                 }),
+    ///             },
+    ///             StreamTermination = new Checkly.Inputs.GrpcMonitorRequestStreamTerminationArgs
+    ///             {
+    ///                 DurationSeconds = 10.0,
+    ///                 MaxMessages = 5,
+    ///             },
+    ///             Assertions = new[]
+    ///             {
+    ///                 new Checkly.Inputs.GrpcMonitorRequestAssertionArgs
+    ///                 {
+    ///                     Source = "GRPC_RESPONSE",
+    ///                     Property = "$.length",
+    ///                     Comparison = "GREATER_THAN",
+    ///                     Target = "0",
+    ///                 },
+    ///             },
+    ///         },
+    ///     });
+    /// 
+    /// });
+    /// ```
+    /// 
+    /// - `Messages` holds up to 100 messages of at most 64 KiB in total; an empty list sends no sequence. A message can come from a file, as in `file("first.json")`, and a list in a variable becomes messages with `[for m in var.messages : jsonencode(m)]`. Checkly sends each message once, in order, then closes its side of the stream, so a message cannot depend on an earlier response. Checkly stores numbers as 64-bit floating point values, so write an integer beyond 2^53, such as a 64-bit ID, as a string, which JSON for protobuf accepts.
+    /// - `StreamTermination` stops reading a server or bidirectional stream at whichever limit is reached first. Set it for a stream the server does not end; without it, the check reads until the server ends the stream or `Timeout` is reached, which fails the check. Client streaming methods do not accept it. `MaxMessages` counts received messages and is an upper bound, not a minimum.
+    /// - The time spent reading a stream counts as response time. Set `DegradedResponseTime` and `MaxResponseTime` above `DurationSeconds`, or every run that reads for the full duration is degraded or fails. The provider warns when `DurationSeconds` reaches either of them.
+    /// - The response of a server or bidirectional stream is an array of the received messages, so assertions select from it with paths such as `$[0].status`. The response of a client streaming method is a single message.
+    /// - A stream that sends no messages does not fail the check unless an assertion checks the messages. To require them, assert on their number, as the `$.length` assertion above does.
+    /// - Stopping at a limit is not a failure, and reports gRPC status `1` (`CANCELLED`). A `GRPC_STATUS_CODE` assertion for `0` fails such a run.
+    /// 
+    /// ## Assertion Reference
+    /// 
+    /// Each element of `request.assertions` has the shape `{ source, property, comparison, target }`. Which comparisons are allowed, and what `Target` must contain, depend on `Source`. The `Comparison` and `Target` rules are checked during preview; where `Property` is marked as ignored, the API accepts any value but does not use it. The numeric targets of `RESPONSE_TIME`, `GRPC_STATUS_CODE` and `GRPC_HEALTHCHECK_STATUS` are required and must not have leading or trailing whitespace.
+    /// 
+    /// | `Source` | `Property` | Allowed `Comparison` values | `Target` |
+    /// |---|---|---|---|
+    /// | `RESPONSE_TIME` | Leave empty (ignored for this source). | `EQUALS`, `NOT_EQUALS`, `GREATER_THAN`, `LESS_THAN` | Milliseconds, ≥ 0. |
+    /// | `GRPC_STATUS_CODE` | Leave empty (ignored for this source). | `EQUALS`, `NOT_EQUALS`, `GREATER_THAN`, `LESS_THAN` | Integer 0–16 (standard gRPC status codes; `0` = OK). |
+    /// | `GRPC_HEALTHCHECK_STATUS` | Leave empty (ignored for this source). | `EQUALS`, `NOT_EQUALS` | Integer 0–3: `0` = UNKNOWN, `1` = SERVING, `2` = NOT_SERVING, `3` = SERVICE_UNKNOWN. Numeric only — labels are not accepted. |
+    /// | `GRPC_RESPONSE` | A JSONPath expression into the response message (e.g. `$.user.id`). | `EQUALS`, `NOT_EQUALS`, `HAS_KEY`, `NOT_HAS_KEY`, `HAS_VALUE`, `NOT_HAS_VALUE`, `IS_EMPTY`, `NOT_EMPTY`, `GREATER_THAN`, `LESS_THAN`, `CONTAINS`, `NOT_CONTAINS`, `IS_NULL`, `NOT_NULL` | Free-form string. |
+    /// | `TEXT_BODY` | Optional; selects within the serialized response body. | Same set as `GRPC_RESPONSE`. | Free-form string. |
+    /// | `GRPC_METADATA` | A response metadata (header) key. | Same set as `GRPC_RESPONSE`. | Free-form string. |
     /// 
     /// ## Import
     /// 

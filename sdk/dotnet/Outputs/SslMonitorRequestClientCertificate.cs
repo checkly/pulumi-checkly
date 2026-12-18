@@ -14,11 +14,11 @@ namespace Pulumi.Checkly.Outputs
     public sealed class SslMonitorRequestClientCertificate
     {
         /// <summary>
-        /// The ID of the stored client certificate to present. Required when `mode = "explicit"`.
+        /// The ID of the stored client certificate to present. Required when `mode = "explicit"`. Must not be set when `mode = "none"`.
         /// </summary>
         public readonly string? ClientCertificateId;
         /// <summary>
-        /// The mutual-TLS client-certificate mode. Possible values are `AccountDefault` (inherits the account setting, no certificate sent), `Auto` (lets Checkly select a stored certificate) and `Explicit` (uses the certificate referenced by `ClientCertificateId`). Defaults to `AccountDefault`.
+        /// The mutual-TLS client-certificate mode. Possible values are `AccountDefault` (same as `Auto`), `Auto` (presents the certificate referenced by `ClientCertificateId` if set, otherwise the account's stored certificate whose host matches `Hostname`, and none if no host matches), `Explicit` (presents the certificate referenced by `ClientCertificateId`) and `None` (presents no certificate). Defaults to `AccountDefault`.
         /// </summary>
         public readonly string? Mode;
 
