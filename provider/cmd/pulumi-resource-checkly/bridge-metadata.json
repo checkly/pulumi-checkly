@@ -245,6 +245,9 @@
                             "assertions": {
                                 "maxItemsOne": false
                             },
+                            "messages": {
+                                "maxItemsOne": false
+                            },
                             "metadata": {
                                 "maxItemsOne": false
                             }

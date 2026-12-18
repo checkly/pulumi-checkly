@@ -26,7 +26,7 @@ namespace Pulumi.Checkly.Outputs
         /// </summary>
         public readonly string? Encoding;
         /// <summary>
-        /// The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary method, requires `Method`) and `HEALTH` (queries the standard gRPC health-check service, allows `Service`). Defaults to `BEHAVIOR`.
+        /// The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary or streaming method, requires `Method`) and `HEALTH` (queries the standard gRPC health-check service, allows `Service`). Defaults to `BEHAVIOR`.
         /// </summary>
         public readonly string? GrpcMode;
         /// <summary>
@@ -38,9 +38,13 @@ namespace Pulumi.Checkly.Outputs
         /// </summary>
         public readonly string? IpFamily;
         /// <summary>
-        /// The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode. Must be at most `65536` characters. Must not be set in `HEALTH` mode.
+        /// The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode, for a unary or server streaming method. Must be at most `65536` characters. Must not be set in `HEALTH` mode. Can't be combined with `Messages`.
         /// </summary>
         public readonly string? Message;
+        /// <summary>
+        /// The JSON request messages that `BEHAVIOR` mode sends, in order, to a client or bidirectional streaming method, one `jsonencode(...)` per message. Must hold at most `100` messages and be at most `64` KiB in all. An empty list, the default, sends no sequence. Checkly stores numbers as 64-bit floating point values, so an integer beyond 2^53 must be written as a string, which JSON for protobuf accepts for 64-bit integer fields. Must not be set in `HEALTH` mode. Can't be combined with `Message`.
+        /// </summary>
+        public readonly ImmutableArray<string> Messages;
         /// <summary>
         /// gRPC metadata (request headers) sent with the call. Must contain at most `50` elements.
         /// </summary>
@@ -70,6 +74,10 @@ namespace Pulumi.Checkly.Outputs
         /// </summary>
         public readonly bool? SkipSsl;
         /// <summary>
+        /// The limits that stop the reading of a server or bidirectional stream in `BEHAVIOR` mode. The first limit reached wins, and a run that stops at a limit passes unless its assertions fail. Reaching `Timeout` still fails the run. Requires `DurationSeconds`, `MaxMessages` or both. Must not be set in `HEALTH` mode.
+        /// </summary>
+        public readonly Outputs.GrpcMonitorRequestStreamTermination? StreamTermination;
+        /// <summary>
         /// The number of seconds to wait for the gRPC call to complete before timing out. Possible values are between `1` and `180`. Defaults to `60`.
         /// </summary>
         public readonly int? Timeout;
@@ -94,6 +102,8 @@ namespace Pulumi.Checkly.Outputs
 
             string? message,
 
+            ImmutableArray<string> messages,
+
             ImmutableArray<Outputs.GrpcMonitorRequestMetadata> metadatas,
 
             string? method,
@@ -108,6 +118,8 @@ namespace Pulumi.Checkly.Outputs
 
             bool? skipSsl,
 
+            Outputs.GrpcMonitorRequestStreamTermination? streamTermination,
+
             int? timeout,
 
             bool? tls)
@@ -119,6 +131,7 @@ namespace Pulumi.Checkly.Outputs
             Host = host;
             IpFamily = ipFamily;
             Message = message;
+            Messages = messages;
             Metadatas = metadatas;
             Method = method;
             Port = port;
@@ -126,6 +139,7 @@ namespace Pulumi.Checkly.Outputs
             Service = service;
             ServiceDefinition = serviceDefinition;
             SkipSsl = skipSsl;
+            StreamTermination = streamTermination;
             Timeout = timeout;
             Tls = tls;
         }

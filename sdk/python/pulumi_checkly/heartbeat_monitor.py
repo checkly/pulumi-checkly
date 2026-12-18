@@ -391,6 +391,17 @@ class HeartbeatMonitor(pulumi.CustomResource):
                 "grace_unit": "days",
             },
             use_global_alert_settings=True)
+        # Expect a ping at 15:00 Berlin time on every weekday, within 30 minutes
+        example_cron_heartbeat_monitor = checkly.HeartbeatMonitor("example-cron-heartbeat-monitor",
+            name="Example cron heartbeat monitor",
+            activated=True,
+            heartbeat={
+                "expression": "0 15 * * 1-5",
+                "timezone": "Europe/Berlin",
+                "grace": 30,
+                "grace_unit": "minutes",
+            },
+            use_global_alert_settings=True)
         ```
 
         ## Import
@@ -441,6 +452,17 @@ class HeartbeatMonitor(pulumi.CustomResource):
                 "period_unit": "days",
                 "grace": 1,
                 "grace_unit": "days",
+            },
+            use_global_alert_settings=True)
+        # Expect a ping at 15:00 Berlin time on every weekday, within 30 minutes
+        example_cron_heartbeat_monitor = checkly.HeartbeatMonitor("example-cron-heartbeat-monitor",
+            name="Example cron heartbeat monitor",
+            activated=True,
+            heartbeat={
+                "expression": "0 15 * * 1-5",
+                "timezone": "Europe/Berlin",
+                "grace": 30,
+                "grace_unit": "minutes",
             },
             use_global_alert_settings=True)
         ```

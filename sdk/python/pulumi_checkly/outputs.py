@@ -114,6 +114,7 @@ __all__ = [
     'GrpcMonitorRequest',
     'GrpcMonitorRequestAssertion',
     'GrpcMonitorRequestMetadata',
+    'GrpcMonitorRequestStreamTermination',
     'GrpcMonitorRetryStrategy',
     'GrpcMonitorTriggerIncident',
     'HeartbeatCheckAlertChannelSubscription',
@@ -5431,6 +5432,8 @@ class GrpcMonitorRequest(dict):
             suggest = "service_definition"
         elif key == "skipSsl":
             suggest = "skip_ssl"
+        elif key == "streamTermination":
+            suggest = "stream_termination"
 
         if suggest:
             pulumi.log.warn(f"Key '{key}' not found in GrpcMonitorRequest. Access the value via the '{suggest}' property getter instead.")
@@ -5452,12 +5455,14 @@ class GrpcMonitorRequest(dict):
                  grpc_mode: Optional[_builtins.str] = None,
                  ip_family: Optional[_builtins.str] = None,
                  message: Optional[_builtins.str] = None,
+                 messages: Optional[Sequence[_builtins.str]] = None,
                  metadatas: Optional[Sequence['outputs.GrpcMonitorRequestMetadata']] = None,
                  method: Optional[_builtins.str] = None,
                  proto_content: Optional[_builtins.str] = None,
                  service: Optional[_builtins.str] = None,
                  service_definition: Optional[_builtins.str] = None,
                  skip_ssl: Optional[_builtins.bool] = None,
+                 stream_termination: Optional['outputs.GrpcMonitorRequestStreamTermination'] = None,
                  timeout: Optional[_builtins.int] = None,
                  tls: Optional[_builtins.bool] = None):
         """
@@ -5466,15 +5471,17 @@ class GrpcMonitorRequest(dict):
         :param Sequence['GrpcMonitorRequestAssertionArgs'] assertions: A request can have multiple assertions. The allowed comparisons, properties, and target formats depend on the assertion source — see the Assertion Reference below.
         :param _builtins.str bfbs_content: A base64-encoded binary FlatBuffers schema (`.bfbs`). Must be at most `100` KiB once encoded. Required when `encoding = "FLATBUFFERS"` and forbidden otherwise. Generate it with `flatc -b --schema --bfbs-builtins schema.fbs` and pass the file's contents base64-encoded.
         :param _builtins.str encoding: The wire encoding used in `BEHAVIOR` mode. Possible values are `PROTOBUF` and `FLATBUFFERS`. Defaults to `PROTOBUF`.
-        :param _builtins.str grpc_mode: The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
+        :param _builtins.str grpc_mode: The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary or streaming method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
         :param _builtins.str ip_family: The IP family to use when executing the gRPC check. Possible values are `IPv4` and `IPv6`. Defaults to `IPv4`.
-        :param _builtins.str message: The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode. Must be at most `65536` characters. Must not be set in `HEALTH` mode.
+        :param _builtins.str message: The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode, for a unary or server streaming method. Must be at most `65536` characters. Must not be set in `HEALTH` mode. Can't be combined with `messages`.
+        :param Sequence[_builtins.str] messages: The JSON request messages that `BEHAVIOR` mode sends, in order, to a client or bidirectional streaming method, one `jsonencode(...)` per message. Must hold at most `100` messages and be at most `64` KiB in all. An empty list, the default, sends no sequence. Checkly stores numbers as 64-bit floating point values, so an integer beyond 2^53 must be written as a string, which JSON for protobuf accepts for 64-bit integer fields. Must not be set in `HEALTH` mode. Can't be combined with `message`.
         :param Sequence['GrpcMonitorRequestMetadataArgs'] metadatas: gRPC metadata (request headers) sent with the call. Must contain at most `50` elements.
         :param _builtins.str method: The fully-qualified gRPC method to invoke in `BEHAVIOR` mode (e.g. `package.Service/Method`). Required in `BEHAVIOR` mode; must not be set in `HEALTH` mode.
         :param _builtins.str proto_content: The inline `.proto` file source used when `service_definition = "PROTO_FILE"` in `BEHAVIOR` mode, where it is required. Must be at most `102400` characters. Must not be set in `HEALTH` mode or when `encoding = "FLATBUFFERS"`.
         :param _builtins.str service: The service name to query in `HEALTH` mode. An empty value queries overall server health. Must not be set in `BEHAVIOR` mode.
         :param _builtins.str service_definition: How the service definition is resolved in `BEHAVIOR` mode. Possible values are `REFLECTION` (uses server reflection) and `PROTO_FILE` (uses the inline `proto_content`, which it requires). Defaults to `REFLECTION`. Must not be set when `encoding = "FLATBUFFERS"`, and must not be `PROTO_FILE` in `HEALTH` mode.
         :param _builtins.bool skip_ssl: Whether to skip SSL certificate validation when `tls` is enabled. Defaults to `false`.
+        :param 'GrpcMonitorRequestStreamTerminationArgs' stream_termination: The limits that stop the reading of a server or bidirectional stream in `BEHAVIOR` mode. The first limit reached wins, and a run that stops at a limit passes unless its assertions fail. Reaching `timeout` still fails the run. Requires `duration_seconds`, `max_messages` or both. Must not be set in `HEALTH` mode.
         :param _builtins.int timeout: The number of seconds to wait for the gRPC call to complete before timing out. Possible values are between `1` and `180`. Defaults to `60`.
         :param _builtins.bool tls: Whether to use a TLS-encrypted connection to the gRPC server. Defaults to `true`.
         """
@@ -5492,6 +5499,8 @@ class GrpcMonitorRequest(dict):
             pulumi.set(__self__, "ip_family", ip_family)
         if message is not None:
             pulumi.set(__self__, "message", message)
+        if messages is not None:
+            pulumi.set(__self__, "messages", messages)
         if metadatas is not None:
             pulumi.set(__self__, "metadatas", metadatas)
         if method is not None:
@@ -5504,6 +5513,8 @@ class GrpcMonitorRequest(dict):
             pulumi.set(__self__, "service_definition", service_definition)
         if skip_ssl is not None:
             pulumi.set(__self__, "skip_ssl", skip_ssl)
+        if stream_termination is not None:
+            pulumi.set(__self__, "stream_termination", stream_termination)
         if timeout is not None:
             pulumi.set(__self__, "timeout", timeout)
         if tls is not None:
@@ -5553,7 +5564,7 @@ class GrpcMonitorRequest(dict):
     @pulumi.getter(name="grpcMode")
     def grpc_mode(self) -> Optional[_builtins.str]:
         """
-        The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
+        The gRPC monitoring mode. Possible values are `BEHAVIOR` (invokes a unary or streaming method, requires `method`) and `HEALTH` (queries the standard gRPC health-check service, allows `service`). Defaults to `BEHAVIOR`.
         """
         return pulumi.get(self, "grpc_mode")
 
@@ -5569,9 +5580,17 @@ class GrpcMonitorRequest(dict):
     @pulumi.getter
     def message(self) -> Optional[_builtins.str]:
         """
-        The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode. Must be at most `65536` characters. Must not be set in `HEALTH` mode.
+        The JSON request message sent as the gRPC call payload in `BEHAVIOR` mode, for a unary or server streaming method. Must be at most `65536` characters. Must not be set in `HEALTH` mode. Can't be combined with `messages`.
         """
         return pulumi.get(self, "message")
+
+    @_builtins.property
+    @pulumi.getter
+    def messages(self) -> Optional[Sequence[_builtins.str]]:
+        """
+        The JSON request messages that `BEHAVIOR` mode sends, in order, to a client or bidirectional streaming method, one `jsonencode(...)` per message. Must hold at most `100` messages and be at most `64` KiB in all. An empty list, the default, sends no sequence. Checkly stores numbers as 64-bit floating point values, so an integer beyond 2^53 must be written as a string, which JSON for protobuf accepts for 64-bit integer fields. Must not be set in `HEALTH` mode. Can't be combined with `message`.
+        """
+        return pulumi.get(self, "messages")
 
     @_builtins.property
     @pulumi.getter
@@ -5620,6 +5639,14 @@ class GrpcMonitorRequest(dict):
         Whether to skip SSL certificate validation when `tls` is enabled. Defaults to `false`.
         """
         return pulumi.get(self, "skip_ssl")
+
+    @_builtins.property
+    @pulumi.getter(name="streamTermination")
+    def stream_termination(self) -> Optional['outputs.GrpcMonitorRequestStreamTermination']:
+        """
+        The limits that stop the reading of a server or bidirectional stream in `BEHAVIOR` mode. The first limit reached wins, and a run that stops at a limit passes unless its assertions fail. Reaching `timeout` still fails the run. Requires `duration_seconds`, `max_messages` or both. Must not be set in `HEALTH` mode.
+        """
+        return pulumi.get(self, "stream_termination")
 
     @_builtins.property
     @pulumi.getter
@@ -5719,6 +5746,56 @@ class GrpcMonitorRequestMetadata(dict):
         The gRPC metadata (header) value. Must be at most `8192` characters. The value is not secret by default: it shows in preview output and is stored unencrypted in the state. To keep a credential secret, mark it as a secret, for example with a secret configuration value or your language's Pulumi secret helper. Pulumi then masks it in preview output and encrypts it in the state.
         """
         return pulumi.get(self, "value")
+
+
+@pulumi.output_type
+class GrpcMonitorRequestStreamTermination(dict):
+    @staticmethod
+    def __key_warning(key: str):
+        suggest = None
+        if key == "durationSeconds":
+            suggest = "duration_seconds"
+        elif key == "maxMessages":
+            suggest = "max_messages"
+
+        if suggest:
+            pulumi.log.warn(f"Key '{key}' not found in GrpcMonitorRequestStreamTermination. Access the value via the '{suggest}' property getter instead.")
+
+    def __getitem__(self, key: str) -> Any:
+        GrpcMonitorRequestStreamTermination.__key_warning(key)
+        return super().__getitem__(key)
+
+    def get(self, key: str, default = None) -> Any:
+        GrpcMonitorRequestStreamTermination.__key_warning(key)
+        return super().get(key, default)
+
+    def __init__(__self__, *,
+                 duration_seconds: Optional[_builtins.float] = None,
+                 max_messages: Optional[_builtins.int] = None):
+        """
+        :param _builtins.float duration_seconds: The number of seconds after which reading the stream stops. Must be greater than `0` and at most `180`. Must be below `timeout`. The time spent reading counts as response time, so keep it below `degraded_response_time` and `max_response_time`.
+        :param _builtins.int max_messages: The number of received messages after which reading the stream stops. It is an upper bound, not a minimum. Possible values are between `1` and `10000`.
+        """
+        if duration_seconds is not None:
+            pulumi.set(__self__, "duration_seconds", duration_seconds)
+        if max_messages is not None:
+            pulumi.set(__self__, "max_messages", max_messages)
+
+    @_builtins.property
+    @pulumi.getter(name="durationSeconds")
+    def duration_seconds(self) -> Optional[_builtins.float]:
+        """
+        The number of seconds after which reading the stream stops. Must be greater than `0` and at most `180`. Must be below `timeout`. The time spent reading counts as response time, so keep it below `degraded_response_time` and `max_response_time`.
+        """
+        return pulumi.get(self, "duration_seconds")
+
+    @_builtins.property
+    @pulumi.getter(name="maxMessages")
+    def max_messages(self) -> Optional[_builtins.int]:
+        """
+        The number of received messages after which reading the stream stops. It is an upper bound, not a minimum. Possible values are between `1` and `10000`.
+        """
+        return pulumi.get(self, "max_messages")
 
 
 @pulumi.output_type
@@ -6187,28 +6264,38 @@ class HeartbeatCheckHeartbeat(dict):
     def __init__(__self__, *,
                  grace: _builtins.int,
                  grace_unit: _builtins.str,
-                 period: _builtins.int,
-                 period_unit: _builtins.str,
-                 ping_token: Optional[_builtins.str] = None):
+                 expression: Optional[_builtins.str] = None,
+                 period: Optional[_builtins.int] = None,
+                 period_unit: Optional[_builtins.str] = None,
+                 ping_token: Optional[_builtins.str] = None,
+                 timezone: Optional[_builtins.str] = None):
         """
-        :param _builtins.int grace: How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `grace_unit` must be at most 365 days.
+        :param _builtins.int grace: How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `grace_unit` must be at most 365 days. Must be greater than `0` when `expression` is set.
         :param _builtins.str grace_unit: The unit of `grace`. Possible values are `seconds`, `minutes`, `hours` and `days`.
-        :param _builtins.int period: How often you expect a ping to the ping URL. The combination of `period` and `period_unit` must be between 30 seconds and 365 days.
-        :param _builtins.str period_unit: The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
+        :param _builtins.str expression: A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `period_unit`.
+        :param _builtins.int period: How often you expect a ping to the ping URL. The combination of `period` and `period_unit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
+        :param _builtins.str period_unit: The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
         :param _builtins.str ping_token: A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
+        :param _builtins.str timezone: The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
         """
         pulumi.set(__self__, "grace", grace)
         pulumi.set(__self__, "grace_unit", grace_unit)
-        pulumi.set(__self__, "period", period)
-        pulumi.set(__self__, "period_unit", period_unit)
+        if expression is not None:
+            pulumi.set(__self__, "expression", expression)
+        if period is not None:
+            pulumi.set(__self__, "period", period)
+        if period_unit is not None:
+            pulumi.set(__self__, "period_unit", period_unit)
         if ping_token is not None:
             pulumi.set(__self__, "ping_token", ping_token)
+        if timezone is not None:
+            pulumi.set(__self__, "timezone", timezone)
 
     @_builtins.property
     @pulumi.getter
     def grace(self) -> _builtins.int:
         """
-        How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `grace_unit` must be at most 365 days.
+        How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `grace_unit` must be at most 365 days. Must be greater than `0` when `expression` is set.
         """
         return pulumi.get(self, "grace")
 
@@ -6222,17 +6309,25 @@ class HeartbeatCheckHeartbeat(dict):
 
     @_builtins.property
     @pulumi.getter
-    def period(self) -> _builtins.int:
+    def expression(self) -> Optional[_builtins.str]:
         """
-        How often you expect a ping to the ping URL. The combination of `period` and `period_unit` must be between 30 seconds and 365 days.
+        A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `period_unit`.
+        """
+        return pulumi.get(self, "expression")
+
+    @_builtins.property
+    @pulumi.getter
+    def period(self) -> Optional[_builtins.int]:
+        """
+        How often you expect a ping to the ping URL. The combination of `period` and `period_unit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
         """
         return pulumi.get(self, "period")
 
     @_builtins.property
     @pulumi.getter(name="periodUnit")
-    def period_unit(self) -> _builtins.str:
+    def period_unit(self) -> Optional[_builtins.str]:
         """
-        The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
+        The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
         """
         return pulumi.get(self, "period_unit")
 
@@ -6243,6 +6338,14 @@ class HeartbeatCheckHeartbeat(dict):
         A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
         """
         return pulumi.get(self, "ping_token")
+
+    @_builtins.property
+    @pulumi.getter
+    def timezone(self) -> Optional[_builtins.str]:
+        """
+        The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+        """
+        return pulumi.get(self, "timezone")
 
 
 @pulumi.output_type
@@ -6622,28 +6725,38 @@ class HeartbeatMonitorHeartbeat(dict):
     def __init__(__self__, *,
                  grace: _builtins.int,
                  grace_unit: _builtins.str,
-                 period: _builtins.int,
-                 period_unit: _builtins.str,
-                 ping_token: Optional[_builtins.str] = None):
+                 expression: Optional[_builtins.str] = None,
+                 period: Optional[_builtins.int] = None,
+                 period_unit: Optional[_builtins.str] = None,
+                 ping_token: Optional[_builtins.str] = None,
+                 timezone: Optional[_builtins.str] = None):
         """
-        :param _builtins.int grace: How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `grace_unit` must be at most 365 days.
+        :param _builtins.int grace: How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `grace_unit` must be at most 365 days. Must be greater than `0` when `expression` is set.
         :param _builtins.str grace_unit: The unit of `grace`. Possible values are `seconds`, `minutes`, `hours` and `days`.
-        :param _builtins.int period: How often you expect a ping to the ping URL. The combination of `period` and `period_unit` must be between 30 seconds and 365 days.
-        :param _builtins.str period_unit: The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
+        :param _builtins.str expression: A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `period_unit`.
+        :param _builtins.int period: How often you expect a ping to the ping URL. The combination of `period` and `period_unit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
+        :param _builtins.str period_unit: The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
         :param _builtins.str ping_token: A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
+        :param _builtins.str timezone: The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
         """
         pulumi.set(__self__, "grace", grace)
         pulumi.set(__self__, "grace_unit", grace_unit)
-        pulumi.set(__self__, "period", period)
-        pulumi.set(__self__, "period_unit", period_unit)
+        if expression is not None:
+            pulumi.set(__self__, "expression", expression)
+        if period is not None:
+            pulumi.set(__self__, "period", period)
+        if period_unit is not None:
+            pulumi.set(__self__, "period_unit", period_unit)
         if ping_token is not None:
             pulumi.set(__self__, "ping_token", ping_token)
+        if timezone is not None:
+            pulumi.set(__self__, "timezone", timezone)
 
     @_builtins.property
     @pulumi.getter
     def grace(self) -> _builtins.int:
         """
-        How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `grace` and `grace_unit` must be at most 365 days.
+        How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `expression`. Must be at least `0`, and the combination of `grace` and `grace_unit` must be at most 365 days. Must be greater than `0` when `expression` is set.
         """
         return pulumi.get(self, "grace")
 
@@ -6657,17 +6770,25 @@ class HeartbeatMonitorHeartbeat(dict):
 
     @_builtins.property
     @pulumi.getter
-    def period(self) -> _builtins.int:
+    def expression(self) -> Optional[_builtins.str]:
         """
-        How often you expect a ping to the ping URL. The combination of `period` and `period_unit` must be between 30 seconds and 365 days.
+        A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `timezone`. Each time it matches, a ping is expected within `grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `grace` greater than `0`. Can't be combined with `period` or `period_unit`.
+        """
+        return pulumi.get(self, "expression")
+
+    @_builtins.property
+    @pulumi.getter
+    def period(self) -> Optional[_builtins.int]:
+        """
+        How often you expect a ping to the ping URL. The combination of `period` and `period_unit` must be between 30 seconds and 365 days. Required when `expression` is not set, and can't be combined with `expression`.
         """
         return pulumi.get(self, "period")
 
     @_builtins.property
     @pulumi.getter(name="periodUnit")
-    def period_unit(self) -> _builtins.str:
+    def period_unit(self) -> Optional[_builtins.str]:
         """
-        The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`.
+        The unit of `period`. Possible values are `seconds`, `minutes`, `hours` and `days`. Required with `period`.
         """
         return pulumi.get(self, "period_unit")
 
@@ -6678,6 +6799,14 @@ class HeartbeatMonitorHeartbeat(dict):
         A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
         """
         return pulumi.get(self, "ping_token")
+
+    @_builtins.property
+    @pulumi.getter
+    def timezone(self) -> Optional[_builtins.str]:
+        """
+        The IANA time zone that `expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `expression`.
+        """
+        return pulumi.get(self, "timezone")
 
 
 @pulumi.output_type
@@ -9559,8 +9688,8 @@ class SslMonitorRequestClientCertificate(dict):
                  client_certificate_id: Optional[_builtins.str] = None,
                  mode: Optional[_builtins.str] = None):
         """
-        :param _builtins.str client_certificate_id: The ID of the stored client certificate to present. Required when `mode = "explicit"`.
-        :param _builtins.str mode: The mutual-TLS client-certificate mode. Possible values are `account_default` (inherits the account setting, no certificate sent), `auto` (lets Checkly select a stored certificate) and `explicit` (uses the certificate referenced by `client_certificate_id`). Defaults to `account_default`.
+        :param _builtins.str client_certificate_id: The ID of the stored client certificate to present. Required when `mode = "explicit"`. Must not be set when `mode = "none"`.
+        :param _builtins.str mode: The mutual-TLS client-certificate mode. Possible values are `account_default` (same as `auto`), `auto` (presents the certificate referenced by `client_certificate_id` if set, otherwise the account's stored certificate whose host matches `hostname`, and none if no host matches), `explicit` (presents the certificate referenced by `client_certificate_id`) and `none` (presents no certificate). Defaults to `account_default`.
         """
         if client_certificate_id is not None:
             pulumi.set(__self__, "client_certificate_id", client_certificate_id)
@@ -9571,7 +9700,7 @@ class SslMonitorRequestClientCertificate(dict):
     @pulumi.getter(name="clientCertificateId")
     def client_certificate_id(self) -> Optional[_builtins.str]:
         """
-        The ID of the stored client certificate to present. Required when `mode = "explicit"`.
+        The ID of the stored client certificate to present. Required when `mode = "explicit"`. Must not be set when `mode = "none"`.
         """
         return pulumi.get(self, "client_certificate_id")
 
@@ -9579,7 +9708,7 @@ class SslMonitorRequestClientCertificate(dict):
     @pulumi.getter
     def mode(self) -> Optional[_builtins.str]:
         """
-        The mutual-TLS client-certificate mode. Possible values are `account_default` (inherits the account setting, no certificate sent), `auto` (lets Checkly select a stored certificate) and `explicit` (uses the certificate referenced by `client_certificate_id`). Defaults to `account_default`.
+        The mutual-TLS client-certificate mode. Possible values are `account_default` (same as `auto`), `auto` (presents the certificate referenced by `client_certificate_id` if set, otherwise the account's stored certificate whose host matches `hostname`, and none if no host matches), `explicit` (presents the certificate referenced by `client_certificate_id`) and `none` (presents no certificate). Defaults to `account_default`.
         """
         return pulumi.get(self, "mode")
 

@@ -14,7 +14,11 @@ namespace Pulumi.Checkly.Outputs
     public sealed class HeartbeatMonitorHeartbeat
     {
         /// <summary>
-        /// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period. Must be at least `0`, and the combination of `Grace` and `GraceUnit` must be at most 365 days.
+        /// A cron expression that sets when you expect a ping, such as `0 15 * * 1-5` for 15:00 on every weekday. It has five fields: minute, hour, day of month, month and day of week, and is read in `Timezone`. Each time it matches, a ping is expected within `Grace`. Must be at most `255` characters. The day of month or the day of week must be `*`. Requires a `Grace` greater than `0`. Can't be combined with `Period` or `PeriodUnit`.
+        /// </summary>
+        public readonly string? Expression;
+        /// <summary>
+        /// How long Checkly should wait before triggering any alerts when a ping does not arrive within the set period, or after each match of `Expression`. Must be at least `0`, and the combination of `Grace` and `GraceUnit` must be at most 365 days. Must be greater than `0` when `Expression` is set.
         /// </summary>
         public readonly int Grace;
         /// <summary>
@@ -22,35 +26,45 @@ namespace Pulumi.Checkly.Outputs
         /// </summary>
         public readonly string GraceUnit;
         /// <summary>
-        /// How often you expect a ping to the ping URL. The combination of `Period` and `PeriodUnit` must be between 30 seconds and 365 days.
+        /// How often you expect a ping to the ping URL. The combination of `Period` and `PeriodUnit` must be between 30 seconds and 365 days. Required when `Expression` is not set, and can't be combined with `Expression`.
         /// </summary>
-        public readonly int Period;
+        public readonly int? Period;
         /// <summary>
-        /// The unit of `Period`. Possible values are `Seconds`, `Minutes`, `Hours` and `Days`.
+        /// The unit of `Period`. Possible values are `Seconds`, `Minutes`, `Hours` and `Days`. Required with `Period`.
         /// </summary>
-        public readonly string PeriodUnit;
+        public readonly string? PeriodUnit;
         /// <summary>
         /// A custom lowercase UUID with hyphens to generate your ping URL from, such as `22868839-8450-4010-9241-1ea83a2e425f`. Checkly will expect a ping to `https://ping.checklyhq.com/[PING_TOKEN]`. If not set, Checkly generates one.
         /// </summary>
         public readonly string? PingToken;
+        /// <summary>
+        /// The IANA time zone that `Expression` is read in, such as `Europe/Berlin`. Defaults to `UTC`. Requires `Expression`.
+        /// </summary>
+        public readonly string? Timezone;
 
         [OutputConstructor]
         private HeartbeatMonitorHeartbeat(
+            string? expression,
+
             int grace,
 
             string graceUnit,
 
-            int period,
+            int? period,
 
-            string periodUnit,
+            string? periodUnit,
 
-            string? pingToken)
+            string? pingToken,
+
+            string? timezone)
         {
+            Expression = expression;
             Grace = grace;
             GraceUnit = graceUnit;
             Period = period;
             PeriodUnit = periodUnit;
             PingToken = pingToken;
+            Timezone = timezone;
         }
     }
 }
